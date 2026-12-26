@@ -1,5 +1,6 @@
 import { View, Text, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { MarkText } from '@/components/routine/MarkText'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -42,6 +43,8 @@ export function DayExerciseCard({
       }}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+        {/* Al ordenar, los botones necesitan ese espacio */}
+        {!editing && <ExerciseThumb exercise={item.exercise} />}
         <View style={{ flex: 1, minWidth: 0, marginRight: 12 }}>
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>
             {item.exercise.name}

@@ -1,7 +1,6 @@
 import { View, Text, TouchableOpacity } from 'react-native'
 import { router } from 'expo-router'
-import ImageWithFallback from '@/components/ui/ImageWithFallback'
-import { getImageUrl } from '@/lib/api'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { UNIT_LABELS } from '@/constants/units'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -25,21 +24,7 @@ export function ExerciseRow({ groupId, exercise }: { groupId: string; exercise: 
         alignItems: 'center',
       }}
     >
-      <View style={{
-        width: 48, height: 48, borderRadius: 12, backgroundColor: colors.background,
-        justifyContent: 'center', alignItems: 'center', marginRight: 12, overflow: 'hidden',
-      }}>
-        <ImageWithFallback
-          source={{ uri: getImageUrl(exercise.imageUrl) }}
-          style={{ width: 48, height: 48, borderRadius: 12 }}
-          resizeMode="cover"
-          fallback={
-            <Text style={{ fontSize: 20, color: colors.primaryText, fontWeight: '700' }}>
-              {exercise.name.charAt(0).toUpperCase()}
-            </Text>
-          }
-        />
-      </View>
+      <ExerciseThumb exercise={exercise} />
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
           {exercise.name}

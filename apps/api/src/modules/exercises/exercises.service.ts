@@ -1,12 +1,14 @@
 import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
 import { ExerciseUnit } from '@prisma/client'
+import { ExerciseImageService } from './exercise-image.service'
 
 @Injectable()
 export class ExercisesService {
   private readonly logger = new Logger(ExercisesService.name)
   constructor(
     private prisma: PrismaService,
+    private images: ExerciseImageService,
   ) {}
 
   async findByGroup(groupId: string) {
@@ -38,6 +40,8 @@ export class ExercisesService {
       }
     }
 
+    const imageUrl = data.imageUrl || (await this.images.findFor(data.name))
+
     const exercise = await this.prisma.exercise.create({
       data: {
         groupId: data.groupId,
@@ -45,7 +49,7 @@ export class ExercisesService {
         createdBy: userId,
         unit: (data.unit as ExerciseUnit) || ExerciseUnit.KG,
         ...(data.categoryId ? { categoryId: data.categoryId } : {}),
-        ...(data.imageUrl ? { imageUrl: data.imageUrl } : {}),
+        ...(imageUrl ? { imageUrl } : {}),
       },
       include: { creator: true, category: true },
     })

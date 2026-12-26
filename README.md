@@ -64,6 +64,7 @@ fit-app/
 | Un color | `apps/mobile/src/theme/colors.ts` |
 | Una unidad de medida | `apps/mobile/src/constants/units.ts` y el enum en `schema.prisma` |
 | Una regla (permisos, ranking, votación) | `apps/api/src/modules/{tema}/*.service.ts` |
+| La foto automática de un ejercicio | `apps/api/src/modules/exercises/exercise-image-catalog.ts` |
 | Una tabla | `apps/api/prisma/schema.prisma` + nueva migración |
 
 ## Ejecutar en local
