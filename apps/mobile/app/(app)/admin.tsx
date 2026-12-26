@@ -132,7 +132,7 @@ export default function AdminScreen() {
                 <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{item.memberCount} miembros</Text>
               </View>
               <TouchableOpacity onPress={() => setConfirmState({ type: 'group', id: item.id, name: item.name })} style={{ backgroundColor: colors.error + '20', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
-                <Text style={{ color: colors.error, fontSize: 13 }}>Eliminar</Text>
+                <Text style={{ color: colors.errorText, fontSize: 13 }}>Eliminar</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -152,7 +152,7 @@ export default function AdminScreen() {
                 <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{item.email} · {item.role}</Text>
               </View>
               <TouchableOpacity onPress={() => setConfirmState({ type: 'user', id: item.id, name: item.name })} style={{ backgroundColor: colors.error + '20', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
-                <Text style={{ color: colors.error, fontSize: 13 }}>Eliminar</Text>
+                <Text style={{ color: colors.errorText, fontSize: 13 }}>Eliminar</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -174,7 +174,7 @@ export default function AdminScreen() {
                 </Text>
               </View>
               <TouchableOpacity onPress={() => setConfirmState({ type: 'exercise', id: item.id, name: item.name })} style={{ backgroundColor: colors.error + '20', borderRadius: 16, paddingHorizontal: 12, paddingVertical: 6 }}>
-                <Text style={{ color: colors.error, fontSize: 13 }}>Eliminar</Text>
+                <Text style={{ color: colors.errorText, fontSize: 13 }}>Eliminar</Text>
               </TouchableOpacity>
             </View>
           )}

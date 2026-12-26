@@ -68,7 +68,7 @@ export function MemberList({
                 marginRight: 12,
               }}
             >
-              <Text style={{ fontWeight: 'bold', color: colors.text, fontSize: 16 }}>
+              <Text style={{ fontWeight: 'bold', color: colors.onColor, fontSize: 16 }}>
                 {item.user.name.charAt(0)}
               </Text>
             </View>
@@ -110,7 +110,7 @@ export function MemberList({
               paddingVertical: 4,
             }}
           >
-            <Text style={{ color: colors.error, fontSize: 12 }}>
+            <Text style={{ color: colors.errorText, fontSize: 12 }}>
               Eliminar
             </Text>
           </TouchableOpacity>
@@ -142,7 +142,7 @@ export function MemberList({
             }}
             activeOpacity={0.7}
           >
-            <Text style={{ color: colors.text, fontWeight: '600' }}>
+            <Text style={{ color: colors.onColor, fontWeight: '600' }}>
               + Invitar
             </Text>
           </TouchableOpacity>

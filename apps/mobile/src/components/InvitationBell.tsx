@@ -37,7 +37,7 @@ export default function InvitationBell() {
             backgroundColor: colors.error, borderRadius: 10,
             width: 18, height: 18, justifyContent: 'center', alignItems: 'center',
           }}>
-            <Text style={{ color: '#fff', fontSize: 10, fontWeight: 'bold' }}>
+            <Text style={{ color: colors.onColor, fontSize: 10, fontWeight: 'bold' }}>
               {pendingCount > 9 ? '9+' : pendingCount}
             </Text>
           </View>
@@ -59,13 +59,13 @@ export default function InvitationBell() {
 
             {loading ? (
               <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                <ActivityIndicator size="large" color={colors.primary} />
+                <ActivityIndicator size="large" color={colors.primaryText} />
               </View>
             ) : invitations.length === 0 ? (
               <View style={{ alignItems: 'center', paddingVertical: 40 }}>
                 <Ionicons name="notifications-off-outline" size={48} color={colors.textSecondary} />
                 <Text style={{ color: colors.textSecondary, marginTop: 12, textAlign: 'center' }}>
-                  No tenés invitaciones pendientes
+                  No tienes invitaciones pendientes
                 </Text>
               </View>
             ) : (
@@ -82,7 +82,7 @@ export default function InvitationBell() {
                         width: 40, height: 40, borderRadius: 20, backgroundColor: colors.primary,
                         justifyContent: 'center', alignItems: 'center', marginRight: 12,
                       }}>
-                        <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.text }}>
+                        <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.onColor }}>
                           {item.group.name.charAt(0)}
                         </Text>
                       </View>
@@ -96,11 +96,11 @@ export default function InvitationBell() {
                     <View style={{ flexDirection: 'row', gap: 8 }}>
                       <TouchableOpacity onPress={() => handleAccept(item.id)}
                         style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 24, padding: 12, alignItems: 'center' }}>
-                        <Text style={{ color: colors.text, fontWeight: '600' }}>Aceptar</Text>
+                        <Text style={{ color: colors.onColor, fontWeight: '600' }}>Aceptar</Text>
                       </TouchableOpacity>
                       <TouchableOpacity onPress={() => handleDecline(item.id)}
                         style={{ flex: 1, backgroundColor: colors.error + '20', borderRadius: 24, padding: 12, alignItems: 'center' }}>
-                        <Text style={{ color: colors.error, fontWeight: '600' }}>Rechazar</Text>
+                        <Text style={{ color: colors.errorText, fontWeight: '600' }}>Rechazar</Text>
                       </TouchableOpacity>
                     </View>
                   </View>

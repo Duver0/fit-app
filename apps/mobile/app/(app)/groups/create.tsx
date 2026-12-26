@@ -1,8 +1,9 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity } from 'react-native'
+import { View, Text, TouchableOpacity } from 'react-native'
 import { useSmartBack } from '../../../src/hooks/useSmartBack'
 import { useTheme } from '../../../src/theme/ThemeProvider'
 import { useGroups } from '../../../src/hooks/useGroups'
+import { Input } from '../../../src/components/ui/Input'
 import ScreenHeader from '../../../src/components/ui/ScreenHeader'
 
 export default function CreateGroupScreen() {
@@ -29,22 +30,17 @@ export default function CreateGroupScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScreenHeader title="Crear Grupo" />
+      <ScreenHeader title="Crear grupo" />
 
       <View style={{ padding: 24 }}>
-        {error ? <Text style={{ color: colors.error, marginBottom: 12 }}>{error}</Text> : null}
+        {error ? <Text style={{ color: colors.errorText, marginBottom: 12 }}>{error}</Text> : null}
 
-        <TextInput placeholder="Nombre del grupo" placeholderTextColor={colors.textSecondary}
-          value={name} onChangeText={setName}
-          style={{ backgroundColor: colors.surface, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 12, borderWidth: 1, borderColor: colors.border, fontSize: 16 }} />
-
-        <TextInput placeholder="Descripción (opcional)" placeholderTextColor={colors.textSecondary}
-          value={description} onChangeText={setDescription} multiline numberOfLines={3}
-          style={{ backgroundColor: colors.surface, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 24, borderWidth: 1, borderColor: colors.border, minHeight: 80, textAlignVertical: 'top', fontSize: 16 }} />
+        <Input label="Nombre del grupo" value={name} onChangeText={setName} placeholder="Ej: Gym Centro" style={{ marginBottom: 16 }} />
+        <Input label="Descripción (opcional)" value={description} onChangeText={setDescription} style={{ marginBottom: 24 }} />
 
         <TouchableOpacity onPress={handleCreate} disabled={isCreating}
           style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', opacity: isCreating ? 0.6 : 1 }}>
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>Crear grupo</Text>
+          <Text style={{ color: colors.onColor, fontSize: 16, fontWeight: '600' }}>Crear grupo</Text>
         </TouchableOpacity>
       </View>
     </View>

@@ -9,6 +9,7 @@ import { getImageUrl } from '../../src/lib/api'
 import { showErrorToast, showSuccessToast } from '../../src/lib/toast'
 import ScreenHeader from '../../src/components/ui/ScreenHeader'
 import AvatarPickerModal from '../../src/components/ui/AvatarPickerModal'
+import ConfirmModal from '../../src/components/ui/ConfirmModal'
 import ImageWithFallback from '../../src/components/ui/ImageWithFallback'
 
 export default function ProfileScreen() {
@@ -23,6 +24,7 @@ export default function ProfileScreen() {
   const [phone, setPhone] = useState(user?.phone ?? '')
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
+  const [confirmLogout, setConfirmLogout] = useState(false)
   const [avatarPickerVisible, setAvatarPickerVisible] = useState(false)
 
   const [updateProfile] = useMutation(UPDATE_PROFILE_MUTATION)
@@ -85,7 +87,7 @@ export default function ProfileScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       {isEditing ? (
         <>
-          <ScreenHeader title="Editar Perfil" showBack={false} />
+          <ScreenHeader title="Editar perfil" showBack={false} />
 
           <View style={{ padding: 24 }}>
             <TouchableOpacity onPress={() => setAvatarPickerVisible(true)} style={{ alignItems: 'center', marginBottom: 32 }}>
@@ -99,12 +101,12 @@ export default function ProfileScreen() {
                   width: 100, height: 100, borderRadius: 50, backgroundColor: colors.primary,
                   justifyContent: 'center', alignItems: 'center', marginBottom: 8,
                 }}>
-                  <Text style={{ fontSize: 40, fontWeight: 'bold', color: colors.text }}>
+                  <Text style={{ fontSize: 40, fontWeight: 'bold', color: colors.onColor }}>
                     {user?.name?.charAt(0)?.toUpperCase()}
                   </Text>
                 </View>
               )}
-              <Text style={{ color: colors.primary, fontSize: 14 }}>Cambiar foto</Text>
+              <Text style={{ color: colors.primaryText, fontSize: 14 }}>Cambiar foto</Text>
             </TouchableOpacity>
 
             <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 6 }}>Nombre</Text>
@@ -141,9 +143,9 @@ export default function ProfileScreen() {
               }}
             >
               {saving ? (
-                <ActivityIndicator color={colors.text} />
+                <ActivityIndicator color={colors.onColor} />
               ) : (
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>Guardar cambios</Text>
+                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 16 }}>Guardar cambios</Text>
               )}
             </TouchableOpacity>
 
@@ -162,7 +164,7 @@ export default function ProfileScreen() {
       ) : (
         <>
           <ScreenHeader
-            title="Mi Perfil"
+            title="Mi perfil"
             showBack={false}
             rightAction={
               <TouchableOpacity onPress={() => {
@@ -171,9 +173,9 @@ export default function ProfileScreen() {
                 setAvatarUrl(null)
                 setIsEditing(true)
               }} style={{
-                backgroundColor: colors.primary, borderRadius: 20, paddingHorizontal: 20, paddingVertical: 8,
+                backgroundColor: colors.primary, borderRadius: 22, paddingHorizontal: 20, minHeight: 44, justifyContent: 'center',
               }}>
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Editar</Text>
+                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 14 }}>Editar</Text>
               </TouchableOpacity>
             }
           />
@@ -188,7 +190,7 @@ export default function ProfileScreen() {
                     width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primary,
                     justifyContent: 'center', alignItems: 'center', marginBottom: 12,
                   }}>
-                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.text }}>
+                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.onColor }}>
                       {user?.name?.charAt(0)?.toUpperCase() || '?'}
                     </Text>
                   </View>
@@ -201,7 +203,7 @@ export default function ProfileScreen() {
               )}
             </View>
 
-            <TouchableOpacity onPress={() => toggle()} style={{
+            <TouchableOpacity onPress={() => toggle()} accessibilityRole="switch" accessibilityState={{ checked: isDark }} style={{
               backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12,
               flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
               borderWidth: 1, borderColor: colors.border,
@@ -219,15 +221,15 @@ export default function ProfileScreen() {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={handleToggleSingleGroup} style={{
+            <TouchableOpacity onPress={handleToggleSingleGroup} accessibilityRole="switch" accessibilityState={{ checked: !!user?.singleGroupAutoEnter }} style={{
               backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12,
               flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
               borderWidth: 1, borderColor: colors.border,
             }}>
               <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: colors.text, fontSize: 16 }}>Entrada directa a grupo</Text>
+                <Text style={{ color: colors.text, fontSize: 16 }}>Abrir mi grupo directamente</Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-                  Si solo estás en un grupo, ir directo a él
+                  Si solo tienes un grupo, la pestaña Grupos lo abre sin pasar por la lista
                 </Text>
               </View>
               <View style={{
@@ -242,13 +244,25 @@ export default function ProfileScreen() {
               </View>
             </TouchableOpacity>
 
-            <TouchableOpacity onPress={handleLogout} style={{
+            <TouchableOpacity onPress={() => setConfirmLogout(true)} accessibilityRole="button" style={{
               backgroundColor: colors.error + '20', borderRadius: 16, padding: 16, marginTop: 12,
               alignItems: 'center',
             }}>
-              <Text style={{ color: colors.error, fontWeight: '600', fontSize: 16 }}>Cerrar sesión</Text>
+              <Text style={{ color: colors.errorText, fontWeight: '600', fontSize: 16 }}>Cerrar sesión</Text>
             </TouchableOpacity>
           </View>
+          <ConfirmModal
+            visible={confirmLogout}
+            title="¿Cerrar sesión?"
+            message="Tendrás que escribir tu correo y contraseña para volver a entrar."
+            confirmLabel="Cerrar sesión"
+            confirmDestructive
+            onConfirm={() => {
+              setConfirmLogout(false)
+              handleLogout()
+            }}
+            onCancel={() => setConfirmLogout(false)}
+          />
         </>
       )}
     </View>

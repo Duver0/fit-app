@@ -57,7 +57,7 @@ export default function GroupSettingsScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.primaryText} />
       </View>
     )
   }
@@ -72,7 +72,7 @@ export default function GroupSettingsScreen() {
           Solo el dueño del grupo puede acceder a la configuración.
         </Text>
         <TouchableOpacity onPress={handleBack} style={{ backgroundColor: colors.primary, borderRadius: 24, paddingHorizontal: 24, paddingVertical: 12 }}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>Volver</Text>
+          <Text style={{ color: colors.onColor, fontWeight: '600' }}>Volver</Text>
         </TouchableOpacity>
       </View>
     )
@@ -97,7 +97,7 @@ export default function GroupSettingsScreen() {
   const handleDelete = () => {
     Alert.alert(
       'Eliminar grupo',
-      '¿Estás seguro de que querés eliminar este grupo? Esta acción no se puede deshacer.',
+      '¿Estás seguro de que quieres eliminar este grupo? Esta acción no se puede deshacer.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -173,13 +173,13 @@ export default function GroupSettingsScreen() {
             style={{ width: 100, height: 100, borderRadius: 50, marginBottom: 8 }}
             fallback={
               <View style={{ width: 100, height: 100, borderRadius: 50, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
-                <Text style={{ fontSize: 40, fontWeight: 'bold', color: colors.text }}>
+                <Text style={{ fontSize: 40, fontWeight: 'bold', color: colors.onColor }}>
                   {group?.name?.charAt(0)?.toUpperCase()}
                 </Text>
               </View>
             }
           />
-          <Text style={{ color: colors.primary, fontSize: 14 }}>Cambiar foto</Text>
+          <Text style={{ color: colors.primaryText, fontSize: 14 }}>Cambiar foto</Text>
         </TouchableOpacity>
 
         <TouchableOpacity
@@ -190,7 +190,7 @@ export default function GroupSettingsScreen() {
             opacity: updating ? 0.6 : 1,
           }}
         >
-          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>
+          <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 16 }}>
             {updating ? 'Guardando…' : 'Guardar cambios'}
           </Text>
         </TouchableOpacity>
@@ -205,12 +205,12 @@ export default function GroupSettingsScreen() {
               borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed',
             }}
           >
-            <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 15 }}>+ Crear ejercicio</Text>
+            <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 15 }}>+ Crear ejercicio</Text>
           </TouchableOpacity>
         </View>
 
         <View style={{ borderTopWidth: 1, borderTopColor: colors.border, paddingTop: 32 }}>
-          <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.error, marginBottom: 16 }}>Zona de peligro</Text>
+          <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.errorText, marginBottom: 16 }}>Zona de peligro</Text>
 
           <TouchableOpacity
             onPress={handleDelete}
@@ -220,7 +220,7 @@ export default function GroupSettingsScreen() {
               opacity: deleting ? 0.6 : 1,
             }}
           >
-            <Text style={{ color: '#fff', fontWeight: '600', fontSize: 15 }}>
+            <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 15 }}>
               {deleting ? 'Eliminando…' : 'Eliminar grupo'}
             </Text>
           </TouchableOpacity>
@@ -261,7 +261,7 @@ export default function GroupSettingsScreen() {
               }}
             >
               <Text style={{
-                color: exerciseUnit === unit ? colors.text : colors.textSecondary,
+                color: exerciseUnit === unit ? colors.onColor : colors.textSecondary,
                 fontWeight: exerciseUnit === unit ? '600' : '400',
               }}>
                 {unit === 'KG' ? 'kg' : unit === 'REPS' ? 'reps' : unit === 'MIN' ? 'min' : unit === 'SEC' ? 'seg' : 'm'}
@@ -278,7 +278,7 @@ export default function GroupSettingsScreen() {
             opacity: (!exerciseName || creating) ? 0.6 : 1,
           }}
         >
-          <Text style={{ color: colors.text, fontWeight: '600' }}>
+          <Text style={{ color: colors.onColor, fontWeight: '600' }}>
             {creating ? 'Creando…' : 'Crear ejercicio'}
           </Text>
         </TouchableOpacity>

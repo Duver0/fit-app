@@ -2,6 +2,7 @@ import { View, Text, ViewStyle, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useTheme } from '../../theme/ThemeProvider'
 import { Avatar } from './Avatar'
+import { formatNumber } from '../../utils/format'
 
 interface PodiumItem {
   rank: number
@@ -46,7 +47,8 @@ export function Podium({ items, style }: PodiumProps) {
     <View style={[styles.container, style]}>
       {ORDER.map((rank) => {
         const item = ranked[rank]
-        if (!item) return <View key={rank} style={styles.column} />
+        // Sin hueco vacío: con dos personas el podio queda centrado.
+        if (!item) return null
 
         const height = COLUMN_HEIGHTS[rank]
 
@@ -65,7 +67,7 @@ export function Podium({ items, style }: PodiumProps) {
               size={28}
               color={MEDAL_COLORS[rank]}
               style={styles.medal}
-              accessibilityLabel={`Rank ${rank}`}
+              accessibilityLabel={`Puesto ${rank}`}
             />
             <View
               style={[
@@ -88,7 +90,7 @@ export function Podium({ items, style }: PodiumProps) {
               {item.name}
             </Text>
             <Text style={[styles.value, { color: colors.textSecondary }]}>
-              {item.value}
+              {formatNumber(item.value)}
               {item.unitLabel ? ` ${item.unitLabel}` : ''}
             </Text>
           </View>

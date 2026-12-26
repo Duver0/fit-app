@@ -12,6 +12,7 @@ import {
   Platform,
   ScrollView,
 } from 'react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { useLazyQuery } from '@apollo/client'
 import { useTheme } from '../../theme/ThemeProvider'
 import { SEARCH_EXERCISES_QUERY, SEARCH_STOCK_IMAGES_QUERY } from '../../lib/graphql'
@@ -200,7 +201,7 @@ export function ExerciseDbSearchModal({
                 marginRight: 12,
               }}
             >
-              <Ionicons name="fitness" size={28} color={colors.primary} />
+              <Ionicons name="fitness" size={28} color={colors.primaryText} />
             </View>
           }
         />
@@ -220,7 +221,7 @@ export function ExerciseDbSearchModal({
                 paddingHorizontal: 6,
                 paddingVertical: 2,
               }}>
-                <Text style={{ color: colors.primary, fontSize: 10, fontWeight: '500' }}>
+                <Text style={{ color: colors.primaryText, fontSize: 10, fontWeight: '500' }}>
                   {item.category}
                 </Text>
               </View>
@@ -233,7 +234,7 @@ export function ExerciseDbSearchModal({
           </View>
         </View>
 
-        <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600', marginLeft: 8 }}>
+        <Text style={{ color: colors.primaryText, fontSize: 14, fontWeight: '600', marginLeft: 8 }}>
           + Usar
         </Text>
       </TouchableOpacity>
@@ -270,7 +271,7 @@ export function ExerciseDbSearchModal({
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
             style={{ marginRight: 12 }}
           >
-            <Text style={{ color: colors.primary, fontSize: 16 }}>Cancelar</Text>
+            <Text style={{ color: colors.primaryText, fontSize: 16 }}>Cancelar</Text>
           </TouchableOpacity>
 
           <Text
@@ -298,7 +299,7 @@ export function ExerciseDbSearchModal({
             }}
           >
             <Text style={{
-              color: activeTab === 'wger' ? colors.text : colors.textSecondary,
+              color: activeTab === 'wger' ? colors.onColor : colors.textSecondary,
               fontWeight: '600',
               fontSize: 14,
             }}>
@@ -316,7 +317,7 @@ export function ExerciseDbSearchModal({
             }}
           >
             <Text style={{
-              color: activeTab === 'stock' ? colors.text : colors.textSecondary,
+              color: activeTab === 'stock' ? colors.onColor : colors.textSecondary,
               fontWeight: '600',
               fontSize: 14,
             }}>
@@ -352,7 +353,7 @@ export function ExerciseDbSearchModal({
             {/* Loading */}
             {wgerLoading && (
               <View style={{ alignItems: 'center', paddingTop: 40 }}>
-                <ActivityIndicator size="large" color={colors.primary} />
+                <ActivityIndicator size="large" color={colors.primaryText} />
                 <Text style={{ color: colors.textSecondary, marginTop: 12, fontSize: 14 }}>
                   Buscando ejercicios...
                 </Text>
@@ -362,7 +363,7 @@ export function ExerciseDbSearchModal({
             {/* Error */}
             {wgerError && (
               <View style={{ alignItems: 'center', paddingTop: 40, paddingHorizontal: 24 }}>
-                <Text style={{ color: colors.error, fontSize: 16, textAlign: 'center' }}>
+                <Text style={{ color: colors.errorText, fontSize: 16, textAlign: 'center' }}>
                   Error al buscar ejercicios
                 </Text>
                 <Text style={{ color: colors.textSecondary, marginTop: 8, fontSize: 13, textAlign: 'center' }}>
@@ -378,7 +379,7 @@ export function ExerciseDbSearchModal({
                   No se encontraron ejercicios
                 </Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>
-                  Probá con otro término de búsqueda
+                  Prueba con otro término de búsqueda
                 </Text>
               </View>
             )}
@@ -398,7 +399,7 @@ export function ExerciseDbSearchModal({
             {!wgerLoading && !wgerError && !wgerTerm.trim() && (
               <View style={{ alignItems: 'center', paddingTop: 40, paddingHorizontal: 24 }}>
                 <Text style={{ color: colors.textSecondary, fontSize: 15, textAlign: 'center' }}>
-                  Escribí el nombre de un ejercicio para buscar en el catálogo de wger
+                  Escribe el nombre de un ejercicio para buscar en el catálogo de wger
                 </Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 8, textAlign: 'center' }}>
                   Más de 800 ejercicios con imágenes disponibles
@@ -416,7 +417,7 @@ export function ExerciseDbSearchModal({
             keyboardShouldPersistTaps="handled"
           >
             <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 12, marginBottom: 8 }}>
-              Buscá fotos reales para tu ejercicio en Unsplash, Pexels y Pixabay.
+              Busca fotos reales para tu ejercicio en Unsplash, Pexels y Pixabay.
             </Text>
 
             {/* Search input */}
@@ -447,14 +448,14 @@ export function ExerciseDbSearchModal({
                 }}
               />
               {stockLoading && (
-                <ActivityIndicator size="small" color={colors.primary} />
+                <ActivityIndicator size="small" color={colors.primaryText} />
               )}
             </View>
 
             {/* Loading */}
             {stockLoading && stockResults.length === 0 && (
               <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                <ActivityIndicator size="large" color={colors.primary} />
+                <ActivityIndicator size="large" color={colors.primaryText} />
                 <Text style={{ color: colors.textSecondary, marginTop: 12, fontSize: 14 }}>
                   Buscando imágenes…
                 </Text>
@@ -473,7 +474,7 @@ export function ExerciseDbSearchModal({
             {stockResults.length > 0 && (
               <>
                 <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 12 }}>
-                  {stockResults.length} resultado{stockResults.length !== 1 ? 's' : ''} • Tocá una foto para usarla
+                  {stockResults.length} resultado{stockResults.length !== 1 ? 's' : ''} • Toca una foto para usarla
                 </Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between' }}>
                   {stockResults.map((img) => (
@@ -529,7 +530,7 @@ export function ExerciseDbSearchModal({
               <View style={{ alignItems: 'center', paddingVertical: 60 }}>
                 <Text style={{ color: colors.textSecondary, fontSize: 40, marginBottom: 12 }}>🏋️</Text>
                 <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center' }}>
-                  Escribí algo arriba para buscar fotos{'\n'}para tu ejercicio
+                  Escribe algo arriba para buscar fotos{'\n'}para tu ejercicio
                 </Text>
               </View>
             )}

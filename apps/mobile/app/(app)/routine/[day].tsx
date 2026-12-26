@@ -41,7 +41,7 @@ import ConfirmModal from '../../../src/components/ui/ConfirmModal'
 import BottomSheetModal from '../../../src/components/ui/BottomSheetModal'
 import UpsertMarkModal from '../../../src/components/ui/UpsertMarkModal'
 import { showSuccessToast, showErrorToast } from '../../../src/lib/toast'
-import { useAuthStore } from '../../../src/stores/authStore'
+import { formatNumber } from '../../../src/utils/format'
 import { DAY_NAMES, DayOfWeek } from '../../../src/utils/dayHelpers'
 
 // Convert DAY_NAMES Record to array for backward compatibility
@@ -64,16 +64,10 @@ const UNIT_LABELS: Record<string, string> = {
   M: 'm',
 }
 
-const KG_TO_LB = 2.20462
-
 // LayoutAnimation no requiere plugin de babel (a diferencia de reanimated).
 // En Android debe habilitarse explícitamente.
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
-}
-
-function kgToLb(kg: number): number {
-  return Math.round(kg * KG_TO_LB * 100) / 100
 }
 
 const UNIT_OPTIONS = ['KG', 'REPS', 'REPS_AND_WEIGHT', 'MIN', 'SEC', 'M'] as const
@@ -81,7 +75,7 @@ const UNIT_OPTIONS = ['KG', 'REPS', 'REPS_AND_WEIGHT', 'MIN', 'SEC', 'M'] as con
 type MarkPart = { text: string; bold: boolean }
 
 function getMarkParts(perf: any, unit: string): MarkPart[] {
-  if (!perf) return [{ text: 'Sin marca', bold: false }]
+  if (!perf || !perf.value) return [{ text: 'Sin marca todavía', bold: false }]
   if (unit === 'REPS_AND_WEIGHT') {
     const reps = perf.reps
     const weight = perf.weight
@@ -89,39 +83,39 @@ function getMarkParts(perf: any, unit: string): MarkPart[] {
       return [
         { text: `${reps}`, bold: true },
         { text: ' reps \u00D7 ', bold: false },
-        { text: `${weight}`, bold: true },
+        { text: formatNumber(weight), bold: true },
         { text: ' kg', bold: false },
       ]
-    if (weight != null) return [{ text: `${weight}`, bold: true }, { text: ' kg', bold: false }]
+    if (weight != null) return [{ text: formatNumber(weight), bold: true }, { text: ' kg', bold: false }]
     if (reps != null) return [{ text: `${reps}`, bold: true }, { text: ' reps', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   if (unit === 'KG') {
     const v = perf.weight ?? perf.value
-    if (v != null) return [{ text: `${v}`, bold: true }, { text: ' kg', bold: false }]
+    if (v != null) return [{ text: formatNumber(v), bold: true }, { text: ' kg', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   if (unit === 'REPS') {
     const v = perf.reps ?? perf.value
-    if (v != null) return [{ text: `${v}`, bold: true }, { text: ' reps', bold: false }]
+    if (v != null) return [{ text: formatNumber(v), bold: true }, { text: ' reps', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   if (unit === 'MIN') {
-    if (perf.value != null) return [{ text: `${perf.value}`, bold: true }, { text: ' min', bold: false }]
+    if (perf.value != null) return [{ text: formatNumber(perf.value), bold: true }, { text: ' min', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   if (unit === 'SEC') {
-    if (perf.value != null) return [{ text: `${perf.value}`, bold: true }, { text: ' seg', bold: false }]
+    if (perf.value != null) return [{ text: formatNumber(perf.value), bold: true }, { text: ' seg', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   if (unit === 'M') {
-    if (perf.value != null) return [{ text: `${perf.value}`, bold: true }, { text: ' m', bold: false }]
+    if (perf.value != null) return [{ text: formatNumber(perf.value), bold: true }, { text: ' m', bold: false }]
     return [{ text: 'Sin marca', bold: false }]
   }
   // Fallback: usa UNIT_LABELS sin repetir la unidad si ya viene incluida
   const label = UNIT_LABELS[unit] || unit
   if (perf.value == null) return [{ text: 'Sin marca', bold: false }]
-  return [{ text: `${perf.value}`, bold: true }, { text: ` ${label}`, bold: false }]
+  return [{ text: formatNumber(perf.value), bold: true }, { text: ` ${label}`, bold: false }]
 }
 
 function formatMarkPlain(perf: any, unit: string): string {
@@ -150,7 +144,7 @@ function MarkText({
       accessibilityRole="text"
       accessibilityLabel={`Marca: ${plain}`}
       numberOfLines={2}
-      style={{ color: baseColor, fontSize: 13, flexShrink: 1, flexWrap: 'wrap' }}
+      style={{ color: baseColor, fontSize: 16, flexShrink: 1, flexWrap: 'wrap' }}
     >
       {parts.map((p, i) =>
         p.bold ? (
@@ -165,19 +159,12 @@ function MarkText({
   )
 }
 
-// Ancho fijo columna derecha: 44*3 + gap 4*2 = 140. Editar ocupa 100% (140).
-const ACTION_COL_WIDTH = 44 * 3 + 4 * 2
-
 export default function RoutineDayScreen() {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const { day } = useLocalSearchParams<{ day: string }>()
   const handleBack = useSmartBack('/(app)/routine')
   const dayOfWeek = parseInt(day ?? '0', 10)
-  // NOTE: hook must stay ABOVE the loading/error early returns to respect rules of hooks.
-  const currentRestDay = useAuthStore(state => state.restDay)
-  const isCurrentRestDay = dayOfWeek === currentRestDay
-
   // --- Queries ---
   const {
     data,
@@ -281,6 +268,8 @@ export default function RoutineDayScreen() {
   const [showAddModal, setShowAddModal] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [editingName, setEditingName] = useState(false)
+  // Ordenar y quitar solo se muestran en este modo, para no tocarlos por error.
+  const [editingList, setEditingList] = useState(false)
   const [dayNameInput, setDayNameInput] = useState('')
   const [savingName, setSavingName] = useState(false)
   const [showRemoveConfirm, setShowRemoveConfirm] = useState<string | null>(null)
@@ -324,6 +313,7 @@ export default function RoutineDayScreen() {
   const categories = categoriesData?.exerciseCategories || []
 
   const exercises = data?.routineDay?.exercises || []
+  const severalGroups = new Set(exercises.map((e: any) => e.exercise.groupId)).size > 1
   const allAvailableExercises = availableData?.myExercisesForRoutine || []
 
   // Filter out exercises already in this day + apply search filter
@@ -465,19 +455,6 @@ export default function RoutineDayScreen() {
     }
   }
 
-  const handleSetRestDay = () => {
-    setShowKebabMenu(false)
-    const { restDay, setRestDay } = useAuthStore.getState()
-    if (dayOfWeek === restDay) {
-      // Ya es el día de descanso -> desmarcar (volver al default: Domingo 6)
-      setRestDay(6)
-      showSuccessToast('Día de descanso desmarcado')
-    } else {
-      setRestDay(dayOfWeek)
-      showSuccessToast(`${DAY_NAMES_ARRAY[dayOfWeek]} marcado como día de descanso`)
-    }
-  }
-
   const handleSaveName = async () => {
     setSavingName(true)
     try {
@@ -517,7 +494,7 @@ export default function RoutineDayScreen() {
       return
     }
     if (!effectiveGroupId) {
-      showErrorToast('Seleccioná un grupo')
+      showErrorToast('Selecciona un grupo')
       return
     }
     setCreatingExercise(true)
@@ -598,18 +575,18 @@ export default function RoutineDayScreen() {
       {/* Header with back arrow + name edit button + add button + kebab menu */}
       <View style={{
         flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-        paddingHorizontal: 20, paddingTop: insets.top + 14, paddingBottom: 8,
+        paddingHorizontal: 16, paddingTop: insets.top + 8, paddingBottom: 6,
         backgroundColor: colors.background,
       }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
-          <TouchableOpacity onPress={handleBack} style={{ marginRight: 8, padding: 4 }}>
-            <Ionicons name="arrow-back" size={22} color={colors.text} />
+          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Volver" style={{ width: 44, height: 44, marginLeft: -10, marginRight: 2, alignItems: 'center', justifyContent: 'center' }}>
+            <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
           <TouchableOpacity
             onPress={handleStartEditName}
             accessibilityRole="button"
             accessibilityLabel="Editar nombre del día"
-            style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6 }}
+            style={{ flexDirection: 'row', alignItems: 'center', flex: 1, gap: 6, minHeight: 44 }}
           >
             <Text
               numberOfLines={1}
@@ -641,7 +618,26 @@ export default function RoutineDayScreen() {
       <FlatList
         data={exercises}
         keyExtractor={(item: any) => item.id}
-        contentContainerStyle={{ padding: 20, paddingBottom: 100 }}
+        contentContainerStyle={{ padding: 16, paddingBottom: 100 }}
+        ListHeaderComponent={
+          exercises.length > 0 ? (
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
+                {routineDay?.name ? `${DAY_NAMES_ARRAY[dayOfWeek]} · ` : ''}
+                {exercises.length} {exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
+              </Text>
+              <TouchableOpacity
+                onPress={() => setEditingList((v) => !v)}
+                accessibilityRole="button"
+                style={{ minHeight: 44, paddingHorizontal: 8, marginRight: -8, justifyContent: 'center' }}
+              >
+                <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
+                  {editingList ? 'Listo' : 'Ordenar o quitar'}
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null
+        }
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -652,8 +648,8 @@ export default function RoutineDayScreen() {
         }
         ListEmptyComponent={
           <EmptyState
-            title="No hay ejercicios para este día"
-            subtitle="Agrega tu primer ejercicio para empezar a construir tu rutina"
+            title="Día de descanso"
+            subtitle="Si quieres entrenar este día, agrega ejercicios"
             actionLabel="Agregar ejercicio"
             onAction={() => setShowAddModal(true)}
           />
@@ -670,45 +666,16 @@ export default function RoutineDayScreen() {
               borderRadius: 16,
               borderWidth: 1,
               borderColor: colors.border,
-              padding: 16,
-              marginBottom: 16,
+              padding: 14,
+              marginBottom: 10,
             }}
           >
-            {/* Main row: info (izq flexible) + acciones (der ancho fijo 140) */}
-            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-              <View style={{ flex: 1, flexShrink: 1, minWidth: 0, marginRight: 12 }}>
-                <Text
-                  numberOfLines={2}
-                  style={{ fontSize: 16, fontWeight: '600', color: colors.text, marginBottom: 2, flexShrink: 1, flexWrap: 'wrap' }}
-                >
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              <View style={{ flex: 1, minWidth: 0, marginRight: 12 }}>
+                <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>
                   {item.exercise.name}
                 </Text>
-                {groupName ? (
-                  <Text
-                    numberOfLines={1}
-                    ellipsizeMode="tail"
-                    style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 2, flexShrink: 1 }}
-                  >
-                    {groupName}
-                  </Text>
-                ) : null}
-                {/* Layout vertical: pill arriba, marca debajo en linea separada */}
-                <View
-                  style={{
-                    backgroundColor: colors.primary + '15',
-                    borderRadius: 8,
-                    paddingHorizontal: 10,
-                    paddingVertical: 4,
-                    alignSelf: 'flex-start',
-                    flexShrink: 0,
-                    marginTop: 8,
-                  }}
-                >
-                  <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '500' }}>
-                    {UNIT_LABELS[item.exercise.unit] || item.exercise.unit}
-                  </Text>
-                </View>
-                <View style={{ marginTop: 6, flexShrink: 1, flexDirection: 'row' }}>
+                <View style={{ marginTop: 4 }}>
                   <MarkText
                     perf={item.myPerformance}
                     unit={item.exercise.unit}
@@ -716,10 +683,14 @@ export default function RoutineDayScreen() {
                     strongColor={colors.text}
                   />
                 </View>
+                {groupName && severalGroups ? (
+                  <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>
+                    {groupName}
+                  </Text>
+                ) : null}
               </View>
-              {/* Columna derecha fija 140 = 44*3 + gap 4*2. Editar = 100% (140). */}
-              <View style={{ width: ACTION_COL_WIDTH, flexShrink: 0, alignItems: 'stretch', gap: 8 }}>
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4, width: '100%' }}>
+              {editingList ? (
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
                   <TouchableOpacity
                     onPress={() => setShowRemoveConfirm(item.exercise.id)}
                     accessibilityRole="button"
@@ -733,7 +704,7 @@ export default function RoutineDayScreen() {
                       alignItems: 'center',
                     }}
                   >
-                    <Ionicons name="trash-outline" size={20} color={colors.error} />
+                    <Ionicons name="trash-outline" size={20} color={colors.errorText} />
                   </TouchableOpacity>
                   <TouchableOpacity
                     onPress={() => handleMove(index, 'up')}
@@ -772,33 +743,25 @@ export default function RoutineDayScreen() {
                     <Ionicons name="chevron-down" size={20} color={colors.text} />
                   </TouchableOpacity>
                 </View>
-
-                {/* Actualizar: mismo ancho que la fila superior (100% de 140) */}
+              ) : (
                 <TouchableOpacity
                   onPress={() => handleOpenEditMark(item)}
                   accessibilityRole="button"
-                  accessibilityLabel={`Actualizar marca de ${item.exercise.name}`}
-                  hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                  accessibilityLabel={`${item.myPerformance?.value ? 'Actualizar' : 'Registrar'} marca de ${item.exercise.name}`}
                   style={{
-                    flexDirection: 'row',
+                    minHeight: 48,
+                    paddingHorizontal: 16,
+                    borderRadius: 24,
                     alignItems: 'center',
                     justifyContent: 'center',
-                    gap: 6,
-                    width: '100%',
-                    alignSelf: 'stretch',
-                    minHeight: 48,
-                    paddingHorizontal: 14,
-                    paddingVertical: 12,
-                    borderRadius: 12,
                     backgroundColor: colors.primary,
                   }}
                 >
-                  <Ionicons name="pencil" size={16} color="#1A1A1A" />
-                  <Text style={{ color: '#1A1A1A', fontSize: 14, fontWeight: '600' }}>
-                    Actualizar
+                  <Text style={{ color: colors.onColor, fontSize: 15, fontWeight: '600' }}>
+                    {item.myPerformance?.value ? 'Actualizar' : 'Registrar'}
                   </Text>
                 </TouchableOpacity>
-              </View>
+              )}
             </View>
           </View>
           )
@@ -822,8 +785,8 @@ export default function RoutineDayScreen() {
                 borderColor: colors.border,
               }}
             >
-              <Ionicons name="add" size={18} color={colors.primary} />
-              <Text style={{ color: colors.primary, fontSize: 14, fontWeight: '600' }}>
+              <Ionicons name="add" size={18} color={colors.primaryText} />
+              <Text style={{ color: colors.primaryText, fontSize: 14, fontWeight: '600' }}>
                 Agregar ejercicio
               </Text>
             </TouchableOpacity>
@@ -922,30 +885,8 @@ export default function RoutineDayScreen() {
               padding: 16,
             }}
           >
-            <Ionicons name="add-circle-outline" size={22} color={colors.primary} />
+            <Ionicons name="add-circle-outline" size={22} color={colors.primaryText} />
             <Text style={{ color: colors.text, fontSize: 16 }}>Agregar ejercicio</Text>
-          </TouchableOpacity>
-          <View style={{ borderBottomWidth: 1, borderColor: colors.border }} />
-
-          {/* Marcar como día de descanso */}
-          <TouchableOpacity
-            onPress={handleSetRestDay}
-            accessibilityRole="button"
-            accessibilityLabel={isCurrentRestDay ? 'Desmarcar día de descanso' : 'Marcar como día de descanso'}
-            style={{
-              flexDirection: 'row',
-              alignItems: 'center',
-              gap: 12,
-              padding: 16,
-            }}
-          >
-            <Ionicons name={isCurrentRestDay ? 'sunny-outline' : 'moon-outline'} size={22} color={isCurrentRestDay ? colors.warning : colors.text} />
-            <Text style={{ color: colors.text, fontSize: 16 }}>
-              {isCurrentRestDay ? 'Desmarcar día de descanso' : 'Marcar como día de descanso'}
-            </Text>
-            {isCurrentRestDay && (
-              <Ionicons name="checkmark-circle" size={20} color={colors.success} style={{ marginLeft: 'auto' }} />
-            )}
           </TouchableOpacity>
           <View style={{ borderBottomWidth: 1, borderColor: colors.border }} />
 
@@ -990,8 +931,8 @@ export default function RoutineDayScreen() {
                 padding: 16,
               }}
             >
-              <Ionicons name="trash-outline" size={22} color={colors.error} />
-              <Text style={{ color: colors.error, fontSize: 16 }}>Eliminar día</Text>
+              <Ionicons name="trash-outline" size={22} color={colors.errorText} />
+              <Text style={{ color: colors.errorText, fontSize: 16 }}>Eliminar día</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -1092,7 +1033,7 @@ export default function RoutineDayScreen() {
                 }}
               >
                 <Text style={{
-                  color: addTab === 'groups' ? colors.text : colors.textSecondary,
+                  color: addTab === 'groups' ? colors.onColor : colors.textSecondary,
                   fontWeight: addTab === 'groups' ? '600' : '400',
                   fontSize: 13,
                 }}>
@@ -1110,7 +1051,7 @@ export default function RoutineDayScreen() {
                 }}
               >
                 <Text style={{
-                  color: addTab === 'create' ? colors.text : colors.textSecondary,
+                  color: addTab === 'create' ? colors.onColor : colors.textSecondary,
                   fontWeight: addTab === 'create' ? '600' : '400',
                   fontSize: 13,
                 }}>
@@ -1144,14 +1085,14 @@ export default function RoutineDayScreen() {
 
                 {loadingAvailable ? (
                   <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-                    <ActivityIndicator color={colors.primary} size="large" />
+                    <ActivityIndicator color={colors.primaryText} size="large" />
                   </View>
                 ) : availableExercises.length === 0 ? (
                   <View style={{ alignItems: 'center', paddingVertical: 32 }}>
                     <Ionicons name="barbell-outline" size={40} color={colors.textSecondary} />
                     <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center' }}>
                       {allAvailableExercises.length === 0
-                        ? 'No hay ejercicios en tus grupos. Creá uno nuevo.'
+                        ? 'No hay ejercicios en tus grupos. Crea uno nuevo.'
                         : 'Ya agregaste todos los ejercicios disponibles a este día.'}
                     </Text>
                   </View>
@@ -1189,7 +1130,7 @@ export default function RoutineDayScreen() {
                             </Text>
                           )}
                         </View>
-                        <Ionicons name="add-circle" size={24} color={colors.primary} />
+                        <Ionicons name="add-circle" size={24} color={colors.primaryText} />
                       </TouchableOpacity>
                     )}
                   />
@@ -1246,8 +1187,8 @@ export default function RoutineDayScreen() {
                   Grupo * {myGroups.length === 1 ? '(único grupo)' : ''}
                 </Text>
                 {myGroups.length === 0 ? (
-                  <Text style={{ color: colors.error, fontSize: 13, marginBottom: 16 }}>
-                    No pertenecés a ningún grupo. Creá o unite a uno primero.
+                  <Text style={{ color: colors.errorText, fontSize: 13, marginBottom: 16 }}>
+                    No perteneces a ningún grupo. Crea o únete a uno primero.
                   </Text>
                 ) : myGroups.length === 1 ? (
                   <View style={{
@@ -1364,7 +1305,7 @@ export default function RoutineDayScreen() {
       <ConfirmModal
         visible={!!showRemoveConfirm}
         title="Quitar ejercicio"
-        message="¿Estás seguro de que querés quitar este ejercicio de tu rutina? No se eliminará tu marca registrada."
+        message="¿Estás seguro de que quieres quitar este ejercicio de tu rutina? No se eliminará tu marca registrada."
         confirmLabel={removingExercise ? 'Quitando...' : 'Quitar'}
         cancelLabel="Cancelar"
         confirmDestructive
@@ -1381,15 +1322,17 @@ export default function RoutineDayScreen() {
             setSavingMark(true)
             try {
               const { exerciseId } = showEditMark
-              if (data.kind === 'REPS_AND_WEIGHT') {
-                await upsertPerformance({
-                  variables: { input: { exerciseId, value: 0, reps: data.reps, weight: data.weight } },
-                })
-              } else {
-                await upsertPerformance({
-                  variables: { input: { exerciseId, value: data.value } },
-                })
-              }
+              // Con `onError` la mutación no lanza: sin datos, el toast ya explicó
+              // el fallo y el formulario sigue abierto con lo escrito.
+              const result = await upsertPerformance({
+                variables: {
+                  input:
+                    data.kind === 'REPS_AND_WEIGHT'
+                      ? { exerciseId, value: 0, reps: data.reps, weight: data.weight }
+                      : { exerciseId, value: data.value },
+                },
+              })
+              if (!result.data?.upsertPerformance) return
               setShowEditMark(null)
             } catch (e: any) {
               showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
@@ -1399,11 +1342,7 @@ export default function RoutineDayScreen() {
           }}
           unit={showEditMark.unit}
           exerciseName={showEditMark.exerciseName}
-          initialReps={showEditMark.currentPerf?.reps?.toString() || ''}
-          initialWeight={showEditMark.currentPerf?.weight?.toString() || ''}
-          initialWeightLb={showEditMark.currentPerf?.weight ? kgToLb(showEditMark.currentPerf.weight).toString() : ''}
-          initialValue={showEditMark.currentPerf?.value?.toString() || ''}
-          initialValueLb={showEditMark.currentPerf?.value ? kgToLb(showEditMark.currentPerf.value).toString() : ''}
+          current={showEditMark.currentPerf}
           isSaving={savingMark}
         />
       )}
@@ -1412,7 +1351,7 @@ export default function RoutineDayScreen() {
       <ConfirmModal
         visible={showDeleteDayConfirm}
         title="Eliminar día"
-        message={`¿Estás seguro de que querés eliminar ${dayName}? Se quitarán ${exercises.length} ejercicio(s) de tu rutina. Tus marcas se conservan.`}
+        message={`¿Estás seguro de que quieres eliminar ${dayName}? Se quitarán ${exercises.length} ejercicio(s) de tu rutina. Tus marcas se conservan.`}
         confirmLabel={deletingDay ? 'Eliminando...' : 'Eliminar día'}
         cancelLabel="Cancelar"
         confirmDestructive

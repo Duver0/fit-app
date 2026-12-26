@@ -1,12 +1,9 @@
 import { View, Text, TouchableOpacity, ViewStyle } from 'react-native'
 import { useTheme } from '../../theme/ThemeProvider'
+import { Ionicons } from '@expo/vector-icons'
+import { formatNumber } from '../../utils/format'
 import { getImageUrl } from '../../lib/api'
 import ImageWithFallback from '../ui/ImageWithFallback'
-
-const KG_TO_LB = 2.20462
-function kgToLb(kg: number): string {
-  return `${Math.round(kg * KG_TO_LB * 100) / 100} lb`
-}
 
 const UNIT_LABELS: Record<string, string> = {
   KG: 'kg',
@@ -27,11 +24,8 @@ interface RankingRowProps {
   /** Para unidades compuestas (REPS_AND_WEIGHT) */
   reps?: number | null
   weight?: number | null
-  /** Callback para abrir el modal de disputas existentes */
+  /** Abre las disputas de la marca (ver, votar o crear una) */
   onViewDisputes?: () => void
-  /** Callback para crear una nueva disputa */
-  onDispute?: () => void
-  hasDisputes?: boolean
   style?: ViewStyle
 }
 
@@ -45,8 +39,6 @@ export function RankingRow({
   reps,
   weight,
   onViewDisputes,
-  onDispute,
-  hasDisputes = false,
   style,
 }: RankingRowProps) {
   const { colors } = useTheme()
@@ -71,7 +63,7 @@ export function RankingRow({
       <View style={{ width: 36, alignItems: 'center' }}>
         <Text
           style={{
-            color: rank <= 3 ? colors.primary : colors.textSecondary,
+            color: rank <= 3 ? colors.primaryText : colors.textSecondary,
             fontWeight: '600',
             fontSize: 14,
           }}
@@ -101,7 +93,7 @@ export function RankingRow({
               marginHorizontal: 8,
             }}
           >
-            <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>
+            <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 14 }}>
               {name.charAt(0).toUpperCase()}
             </Text>
           </View>
@@ -120,7 +112,7 @@ export function RankingRow({
           {name}
         </Text>
         {isMine && (
-          <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '500' }}>
+          <Text style={{ color: colors.primaryText, fontSize: 11, fontWeight: '500' }}>
             Tú
           </Text>
         )}
@@ -131,77 +123,30 @@ export function RankingRow({
         {reps != null && weight != null ? (
           <>
             <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-              {weight} kg.
+              {reps} × {formatNumber(weight)} kg
             </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 11 }}>
-              {reps} reps.
-            </Text>
-          </>
-        ) : unit === 'KG' ? (
-          <>
-            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-              {value} kg
-            </Text>
-            <Text style={{ color: colors.textSecondary, fontSize: 11 }}>
-              {kgToLb(value)}
+            <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
+              {formatNumber(value)} pts
             </Text>
           </>
         ) : (
           <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-            {value} {UNIT_LABELS[unit || ''] || ''}
+            {formatNumber(value)} {UNIT_LABELS[unit || ''] || ''}
           </Text>
         )}
       </View>
 
-      {/* Botones de disputa — apilados verticalmente y alineados a la derecha */}
-      <View style={{ flexDirection: 'column', gap: 4, alignItems: 'flex-end' }}>
-        {onViewDisputes && (
-          <TouchableOpacity
-            onPress={onViewDisputes}
-            accessibilityRole="button"
-            accessibilityLabel={`Ver disputas de ${name}`}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={{
-              backgroundColor: colors.primary + '20',
-              borderRadius: 14,
-              paddingHorizontal: 8,
-              paddingVertical: 5,
-              minHeight: 28,
-              justifyContent: 'center',
-              minWidth: 72,
-              alignItems: 'center',
-            }}
-            activeOpacity={0.7}
-          >
-            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '500' }}>
-              Disputas
-            </Text>
-          </TouchableOpacity>
-        )}
-        {!isMine && onDispute && (
-          <TouchableOpacity
-            onPress={onDispute}
-            accessibilityRole="button"
-            accessibilityLabel={`Disputar marca de ${name}`}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            style={{
-              backgroundColor: colors.error + '20',
-              borderRadius: 14,
-              paddingHorizontal: 8,
-              paddingVertical: 5,
-              minHeight: 28,
-              justifyContent: 'center',
-              minWidth: 72,
-              alignItems: 'center',
-            }}
-            activeOpacity={0.7}
-          >
-            <Text style={{ color: colors.error, fontSize: 11, fontWeight: '500' }}>
-              {hasDisputes ? 'Disputado' : 'Disputar'}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+      {onViewDisputes && (
+        <TouchableOpacity
+          onPress={onViewDisputes}
+          accessibilityRole="button"
+          accessibilityLabel={`Disputas de la marca de ${name}`}
+          style={{ width: 44, height: 44, marginRight: -8, alignItems: 'center', justifyContent: 'center' }}
+          activeOpacity={0.7}
+        >
+          <Ionicons name="flag-outline" size={18} color={colors.textSecondary} />
+        </TouchableOpacity>
+      )}
     </View>
   )
 }

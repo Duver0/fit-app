@@ -81,7 +81,7 @@ function ToastItem({
         : type === 'warning'
           ? colors.warning
           : colors.accent
-  const textColor = type === 'warning' ? '#333' : '#fff'
+  const textColor = colors.onColor
 
   return (
     <Animated.View

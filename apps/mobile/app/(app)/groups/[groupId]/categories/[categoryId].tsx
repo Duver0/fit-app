@@ -76,7 +76,7 @@ export default function CategoryExercisesScreen() {
           style={{ width: 48, height: 48, borderRadius: 12 }}
           resizeMode="cover"
           fallback={
-            <Text style={{ fontSize: 20, color: colors.primary, fontWeight: '700' }}>
+            <Text style={{ fontSize: 20, color: colors.primaryText, fontWeight: '700' }}>
               {item.name.charAt(0).toUpperCase()}
             </Text>
           }
@@ -111,34 +111,18 @@ export default function CategoryExercisesScreen() {
         contentContainerStyle={{ paddingBottom: 120 }}
         ListHeaderComponent={
           <View>
-            {/* Category info header */}
-            <View style={{ alignItems: 'center', padding: 24 }}>
-              <View style={{
-                width: 72, height: 72, borderRadius: 24, backgroundColor: colors.primary + '20',
-                justifyContent: 'center', alignItems: 'center', marginBottom: 12,
-              }}>
-                <Ionicons name="folder" size={36} color={colors.primary} />
-              </View>
-              <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', textAlign: 'center' }}>
-                {category?.name}
-              </Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingTop: 4, paddingBottom: 12 }}>
+              <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
                 {categoryExercises.length} {categoryExercises.length === 1 ? 'ejercicio' : 'ejercicios'}
               </Text>
-            </View>
-
-            {/* Create exercise button */}
-            <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
               <TouchableOpacity
                 onPress={() => setShowCreateModal(true)}
-                style={{
-                  backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1,
-                  borderColor: colors.border, borderStyle: 'dashed', alignItems: 'center',
-                }}
+                accessibilityRole="button"
+                accessibilityLabel="Crear ejercicio en esta categoría"
+                style={{ minHeight: 44, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary }}
               >
-                <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 15 }}>
-                  + Crear ejercicio en esta categoría
-                </Text>
+                <Ionicons name="add" size={20} color={colors.onColor} />
+                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 15 }}>Crear</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -151,7 +135,7 @@ export default function CategoryExercisesScreen() {
                 No hay ejercicios en esta categoría
               </Text>
               <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 13 }}>
-                Creá el primer ejercicio tocando el botón de arriba
+                Crea el primero con el botón de arriba
               </Text>
             </View>
           </View>
@@ -185,7 +169,7 @@ export default function CategoryExercisesScreen() {
                 borderWidth: 1, borderColor: exerciseUnit === unit ? colors.primary : colors.border,
               }}
             >
-              <Text style={{ color: exerciseUnit === unit ? colors.text : colors.textSecondary, fontWeight: exerciseUnit === unit ? '600' : '400' }}>
+              <Text style={{ color: exerciseUnit === unit ? colors.onColor : colors.textSecondary, fontWeight: exerciseUnit === unit ? '600' : '400' }}>
                 {UNIT_LABELS[unit]}
               </Text>
             </TouchableOpacity>
@@ -194,7 +178,7 @@ export default function CategoryExercisesScreen() {
 
         <TouchableOpacity onPress={handleCreateExercise} disabled={!exerciseName.trim() || creating}
           style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: (!exerciseName.trim() || creating) ? 0.6 : 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{creating ? 'Creando…' : 'Crear ejercicio'}</Text>
+          <Text style={{ color: colors.onColor, fontWeight: '600' }}>{creating ? 'Creando…' : 'Crear ejercicio'}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { setShowCreateModal(false); setExerciseName(''); setExerciseUnit('KG') }} style={{ padding: 12, alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary }}>Cancelar</Text>

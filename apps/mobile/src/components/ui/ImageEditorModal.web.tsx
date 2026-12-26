@@ -95,7 +95,7 @@ export default function ImageEditorModal({
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.text }]}>Editar imagen</Text>
           <TouchableOpacity onPress={handleConfirm}>
-            <Text style={[styles.headerBtn, { color: colors.primary, fontWeight: '700' }]}>
+            <Text style={[styles.headerBtn, { color: colors.primaryText, fontWeight: '700' }]}>
               Confirmar
             </Text>
           </TouchableOpacity>
@@ -105,7 +105,7 @@ export default function ImageEditorModal({
         <View style={styles.imageWrapper}>
           {!imageLoaded && (
             <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color={colors.primary} />
+              <ActivityIndicator size="large" color={colors.primaryText} />
             </View>
           )}
           <Image
@@ -123,7 +123,7 @@ export default function ImageEditorModal({
               {finalWidth} × {finalHeight} px
             </Text>
             <Text style={[styles.hintText, { color: colors.textSecondary }]}>
-              Arrastrá el slider para ajustar el tamaño final
+              Arrastra el slider para ajustar el tamaño final
             </Text>
           </View>
 

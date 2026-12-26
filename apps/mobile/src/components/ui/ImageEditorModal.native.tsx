@@ -225,7 +225,7 @@ export default function ImageEditorModal({
           </TouchableOpacity>
           <Text style={[styles.title, { color: colors.text }]}>Editar imagen</Text>
           <TouchableOpacity onPress={handleConfirm} style={styles.headerBtn}>
-            <Text style={[styles.headerBtnText, { color: colors.primary, fontWeight: '700' }]}>
+            <Text style={[styles.headerBtnText, { color: colors.primaryText, fontWeight: '700' }]}>
               Confirmar
             </Text>
           </TouchableOpacity>
@@ -235,7 +235,7 @@ export default function ImageEditorModal({
         <View style={styles.webviewWrapper}>
           {isLoading && (
             <View style={styles.loadingOverlay}>
-              <ActivityIndicator size="large" color={colors.primary} />
+              <ActivityIndicator size="large" color={colors.primaryText} />
             </View>
           )}
           <WebView

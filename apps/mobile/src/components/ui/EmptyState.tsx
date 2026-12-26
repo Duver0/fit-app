@@ -23,11 +23,10 @@ export function EmptyState({
   return (
     <View style={[styles.container, style]}>
       <Ionicons
-        name="mail-open-outline"
+        name="barbell-outline"
         size={48}
         color={colors.textSecondary}
         style={styles.icon}
-        accessibilityLabel="Empty state"
       />
       <Text style={[styles.title, { color: colors.text }]}>
         {title}

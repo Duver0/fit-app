@@ -59,9 +59,9 @@ function Stepper({ label, valueLabel, onDecrement, onIncrement, disabled, color 
           accessibilityRole="button"
           accessibilityLabel={`Reducir ${label.toLowerCase()}`}
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             backgroundColor: colors.background,
             borderWidth: 1,
             borderColor: colors.border,
@@ -73,7 +73,7 @@ function Stepper({ label, valueLabel, onDecrement, onIncrement, disabled, color 
           <Ionicons name="remove" size={20} color={color} />
         </TouchableOpacity>
 
-        <Text style={{ fontSize: 26, fontWeight: '800', color: color, minWidth: 64, textAlign: 'center' }}>
+        <Text style={{ fontSize: 26, fontWeight: '800', color: color, minWidth: 48, textAlign: 'center' }}>
           {valueLabel}
         </Text>
 
@@ -83,9 +83,9 @@ function Stepper({ label, valueLabel, onDecrement, onIncrement, disabled, color 
           accessibilityRole="button"
           accessibilityLabel={`Aumentar ${label.toLowerCase()}`}
           style={{
-            width: 40,
-            height: 40,
-            borderRadius: 20,
+            width: 44,
+            height: 44,
+            borderRadius: 22,
             backgroundColor: colors.background,
             borderWidth: 1,
             borderColor: colors.border,
@@ -114,7 +114,6 @@ export default function TimerScreen() {
   const setIntervalSeconds = useTimerStore((s) => s.setIntervalSeconds)
   const setRestMode = useTimerStore((s) => s.setRestMode)
 
-  const [showPauseConfirm, setShowPauseConfirm] = useState(false)
   const [showFinishConfirm, setShowFinishConfirm] = useState(false)
 
   // Config del timer construida a partir del store
@@ -193,10 +192,10 @@ export default function TimerScreen() {
   // Función de color según fase
   const phaseColor =
     timer.currentSegment?.type === 'work'
-      ? colors.primary
+      ? colors.primaryText
       : timer.currentSegment?.type === 'rest'
-      ? colors.accent
-      : colors.warning
+      ? colors.accentText
+      : colors.warningText
 
   const handleChangeTotal = (delta: number) => {
     const next = Math.min(60, Math.max(1, totalMin + delta))
@@ -206,7 +205,7 @@ export default function TimerScreen() {
   const handleStart = () => {
     // Validación mínima
     if (settings.totalSeconds <= 0) {
-      showErrorToast('Configurá un tiempo total válido')
+      showErrorToast('Configura un tiempo total válido')
       return
     }
     if (settings.workSeconds <= 0) {
@@ -215,11 +214,6 @@ export default function TimerScreen() {
     }
     timer.start()
     showSuccessToast('¡A entrenar! 💪')
-  }
-
-  const handleConfirmPause = () => {
-    setShowPauseConfirm(false)
-    timer.pauseAndLock()
   }
 
   const handleConfirmFinish = () => {
@@ -261,7 +255,7 @@ export default function TimerScreen() {
             <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
               TIEMPO TOTAL
             </Text>
-            <Text style={{ color: colors.primary, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
+            <Text style={{ color: colors.primaryText, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
               {formatTotal(sessionTotal)}
             </Text>
           </View>
@@ -291,14 +285,14 @@ export default function TimerScreen() {
                 valueLabel={`${settings.workSeconds}`}
                 onDecrement={() => setWorkSeconds(Math.max(5, settings.workSeconds - 5))}
                 onIncrement={() => setWorkSeconds(Math.min(60, settings.workSeconds + 5))}
-                color={colors.primary}
+                color={colors.primaryText}
               />
               <Stepper
                 label="Intervalo (s)"
                 valueLabel={`${settings.intervalSeconds}`}
                 onDecrement={() => setIntervalSeconds(Math.max(3, settings.intervalSeconds - 1))}
                 onIncrement={() => setIntervalSeconds(Math.min(15, settings.intervalSeconds + 1))}
-                color={colors.warning}
+                color={colors.warningText}
               />
             </View>
 
@@ -327,7 +321,7 @@ export default function TimerScreen() {
                       alignItems: 'center',
                       borderRadius: 14,
                       borderWidth: 1.5,
-                      borderColor: active ? colors.accent : colors.border,
+                      borderColor: active ? colors.accentText : colors.border,
                       backgroundColor: active ? `${colors.accent}14` : colors.background,
                       paddingHorizontal: 14,
                       paddingVertical: 12,
@@ -337,7 +331,7 @@ export default function TimerScreen() {
                     <Ionicons
                       name={active ? 'radio-button-on' : 'radio-button-off'}
                       size={20}
-                      color={active ? colors.accent : colors.textSecondary}
+                      color={active ? colors.accentText : colors.textSecondary}
                     />
                     <View style={{ marginLeft: 10, flex: 1 }}>
                       <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>
@@ -389,7 +383,7 @@ export default function TimerScreen() {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: insets.top + 20, alignItems: 'center', justifyContent: 'center' }}>
         <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600', textAlign: 'center' }}>
-          Preparate…
+          Prepárate…
         </Text>
 
         <View style={{
@@ -408,7 +402,7 @@ export default function TimerScreen() {
           shadowRadius: 14,
           elevation: 5,
         }}>
-          <Text style={{ color: colors.primary, fontSize: 90, fontWeight: '800', fontVariant: ['tabular-nums'] as const }}>
+          <Text style={{ color: colors.primaryText, fontSize: 90, fontWeight: '800', fontVariant: ['tabular-nums'] as const }}>
             {timer.countdown}
           </Text>
         </View>
@@ -431,7 +425,7 @@ export default function TimerScreen() {
     <View style={{ flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: insets.top + 16 }}>
       {/* Encabezado de estado */}
       <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 0 }}>
-        {isPaused ? 'ENTRENAMIENTO EN PAUSA' : 'ESFUERZATE 💪'}
+        {isPaused ? 'ENTRENAMIENTO EN PAUSA' : 'ESFUÉRZATE 💪'}
       </Text>
 
       {/* Número de ejercicio / fase */}
@@ -519,7 +513,7 @@ export default function TimerScreen() {
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            onPress={() => setShowPauseConfirm(true)}
+            onPress={timer.pauseAndLock}
             accessibilityRole="button"
             accessibilityLabel="Pausar entrenamiento"
             style={{
@@ -551,22 +545,11 @@ export default function TimerScreen() {
             alignItems: 'center',
           }}
         >
-          <Text style={{ color: colors.error, fontSize: 16, fontWeight: '700' }}>
+          <Text style={{ color: colors.errorText, fontSize: 16, fontWeight: '700' }}>
             Finalizar y salir
           </Text>
         </TouchableOpacity>
       </View>
-
-      {/* Confirmación de pausa */}
-      <ConfirmModal
-        visible={showPauseConfirm}
-        title="¿Pausar entrenamiento?"
-        message="Podrás reanudar cuando quieras. Tu progreso no se perderá."
-        confirmLabel="Pausar"
-        cancelLabel="Seguir"
-        onConfirm={handleConfirmPause}
-        onCancel={() => setShowPauseConfirm(false)}
-      />
 
       {/* Confirmación de finalizar (descarta progreso) */}
       <ConfirmModal

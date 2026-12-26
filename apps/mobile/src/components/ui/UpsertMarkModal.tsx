@@ -10,33 +10,19 @@ import {
 import { useTheme } from '../../theme/ThemeProvider'
 import BottomSheetModal from './BottomSheetModal'
 import { NumberSpinner } from './NumberSpinner'
+import { formatNumber, parseDecimal, toInputValue } from '../../utils/format'
 
 // ── Conversion helpers ────────────────────────────────────────────────
 const KG_TO_LB = 2.20462
 
-function kgToLb(kg: number): number {
-  return Math.round(kg * KG_TO_LB * 100) / 100
+function kgToLbText(kg: number): string {
+  return formatNumber(kg * KG_TO_LB, 1)
 }
 
-function syncKgToLb(
-  t: string,
-  setKg: (v: string) => void,
-  setLb: (v: string) => void,
-) {
-  const v = parseFloat(t)
-  setKg(t)
-  if (!isNaN(v) && v > 0) setLb(kgToLb(v).toString())
-  else setLb('')
-}
-
-function syncLbToKg(
-  t: string,
-  setKg: (v: string) => void,
-  setLb: (v: string) => void,
-) {
-  const v = parseFloat(t)
-  setLb(t)
-  if (!isNaN(v) && v > 0) setKg((v / KG_TO_LB).toString().substring(0, 6))
+/** Escribir en un campo actualiza el otro; vaciarlo vacía ambos. */
+function convert(text: string, factor: number, decimals: number): string {
+  const value = parseDecimal(text)
+  return value > 0 ? formatNumber(value * factor, decimals) : ''
 }
 
 const UNIT_LABELS: Record<string, string> = {
@@ -57,15 +43,12 @@ export type UpsertMarkData =
 type Props = {
   visible: boolean
   onClose: () => void
+  /** El formulario sigue abierto hasta que quien lo usa ponga `visible` en false. */
   onSave: (data: UpsertMarkData) => void
   unit: string
   exerciseName: string
-  /** Existing values when editing (empty string = no value) */
-  initialReps?: string
-  initialWeight?: string
-  initialWeightLb?: string
-  initialValue?: string
-  initialValueLb?: string
+  /** Marca actual, para partir de ella */
+  current?: { value?: number | null; reps?: number | null; weight?: number | null } | null
   isSaving?: boolean
 }
 
@@ -76,30 +59,28 @@ export default function UpsertMarkModal({
   onSave,
   unit,
   exerciseName,
-  initialReps = '',
-  initialWeight = '',
-  initialWeightLb = '',
-  initialValue = '',
-  initialValueLb = '',
+  current = null,
   isSaving = false,
 }: Props) {
   const { colors } = useTheme()
 
-  // Form state
-  const [reps, setReps] = useState(initialReps)
-  const [weight, setWeight] = useState(initialWeight)
-  const [weightLb, setWeightLb] = useState(initialWeightLb)
-  const [value, setValue] = useState(initialValue)
-  const [valueLb, setValueLb] = useState(initialValueLb)
+  const [reps, setReps] = useState('')
+  // Un solo par de campos: el peso, o el valor si la unidad es simple.
+  const [amount, setAmount] = useState('')
+  const [amountLb, setAmountLb] = useState('')
+  const [error, setError] = useState('')
 
-  // Sync state with props when they change (e.g. data finishes loading)
+  const currentAmount = unit === 'REPS_AND_WEIGHT' ? current?.weight : current?.value
+  const currentReps = current?.reps
+
+  // Cada vez que se abre parte de la marca actual, aunque antes se haya cancelado.
   useEffect(() => {
-    setReps(initialReps)
-    setWeight(initialWeight)
-    setWeightLb(initialWeightLb)
-    setValue(initialValue)
-    setValueLb(initialValueLb)
-  }, [initialReps, initialWeight, initialWeightLb, initialValue, initialValueLb])
+    if (!visible) return
+    setReps(currentReps ? String(currentReps) : '')
+    setAmount(toInputValue(currentAmount))
+    setAmountLb(currentAmount ? kgToLbText(currentAmount) : '')
+    setError('')
+  }, [visible, currentReps, currentAmount])
 
   // Focus state for kg/lb inputs
   const [kgFocused, setKgFocused] = useState(false)
@@ -107,44 +88,20 @@ export default function UpsertMarkModal({
   const kgRef = useRef<TextInput>(null)
   const lbRef = useRef<TextInput>(null)
 
-  const handleClose = () => {
-    setReps('')
-    setWeight('')
-    setWeightLb('')
-    setValue('')
-    setValueLb('')
-    onClose()
-  }
-
   const handleSave = () => {
+    const value = parseDecimal(amount)
     if (unit === 'REPS_AND_WEIGHT') {
       const r = parseInt(reps, 10)
-      const w = parseFloat(weight)
-      if (isNaN(r) || isNaN(w) || r < 1 || w <= 0) return
-      onSave({ kind: 'REPS_AND_WEIGHT', reps: r, weight: w })
-    } else if (unit === 'KG') {
-      let v = parseFloat(value)
-      if (isNaN(v) || v <= 0) {
-        const lb = parseFloat(valueLb)
-        if (!isNaN(lb) && lb > 0) v = lb / KG_TO_LB
-        else return
-      }
-      onSave({ kind: 'KG', value: v })
-    } else {
-      const v = parseFloat(value)
-      if (isNaN(v) || v <= 0) return
-      onSave({ kind: 'SIMPLE', value: v })
+      if (!(r >= 1)) return setError('Escribe cuántas repeticiones hiciste')
+      if (!(value > 0)) return setError('Escribe el peso, por ejemplo 52,5')
+      return onSave({ kind: 'REPS_AND_WEIGHT', reps: r, weight: value })
     }
-    handleClose()
+    if (!(value > 0)) return setError('Escribe un número mayor que 0')
+    onSave({ kind: unit === 'KG' ? 'KG' : 'SIMPLE', value })
   }
 
   // ── Reusable kg/lb input row ─────────────────────────────────────
-  const renderKgLbInputs = (
-    kgValue: string,
-    lbValue: string,
-    onKgChange: (t: string) => void,
-    onLbChange: (t: string) => void,
-  ) => (
+  const renderKgLbInputs = () => (
     <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
       <Pressable
         onPress={() => kgRef.current?.focus()}
@@ -155,14 +112,18 @@ export default function UpsertMarkModal({
           backgroundColor: colors.background,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: kgFocused ? colors.primary : colors.border,
+          borderColor: kgFocused ? colors.primaryText : colors.border,
           overflow: 'hidden',
         }}
       >
         <TextInput
           ref={kgRef}
-          value={kgValue}
-          onChangeText={onKgChange}
+          value={amount}
+          onChangeText={(t) => {
+            setAmount(t)
+            setAmountLb(convert(t, KG_TO_LB, 1))
+            setError('')
+          }}
           placeholder="50"
           placeholderTextColor={colors.textSecondary}
           keyboardType="decimal-pad"
@@ -195,14 +156,18 @@ export default function UpsertMarkModal({
           backgroundColor: colors.background,
           borderRadius: 12,
           borderWidth: 1,
-          borderColor: lbFocused ? colors.primary : colors.border,
+          borderColor: lbFocused ? colors.primaryText : colors.border,
           overflow: 'hidden',
         }}
       >
         <TextInput
           ref={lbRef}
-          value={lbValue}
-          onChangeText={onLbChange}
+          value={amountLb}
+          onChangeText={(t) => {
+            setAmountLb(t)
+            setAmount(convert(t, 1 / KG_TO_LB, 3))
+            setError('')
+          }}
           placeholder="110"
           placeholderTextColor={colors.textSecondary}
           keyboardType="decimal-pad"
@@ -231,9 +196,9 @@ export default function UpsertMarkModal({
 
   // ── Render ────────────────────────────────────────────────────────
   return (
-    <BottomSheetModal visible={visible} onClose={handleClose}>
+    <BottomSheetModal visible={visible} onClose={onClose}>
       <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 4 }}>
-        Actualizar marca
+        {current?.value ? 'Actualizar marca' : 'Registrar marca'}
       </Text>
       <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 20 }}>
         {exerciseName}
@@ -246,9 +211,12 @@ export default function UpsertMarkModal({
           </Text>
           <NumberSpinner
             value={reps}
-            onChange={setReps}
+            onChange={(t) => {
+              setReps(t)
+              setError('')
+            }}
             step={1}
-            min={0}
+            min={1}
             max={99}
             decimals={0}
             unit="reps"
@@ -258,36 +226,12 @@ export default function UpsertMarkModal({
           <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>
             Peso
           </Text>
-          {renderKgLbInputs(
-            weight,
-            weightLb,
-            (t) => syncKgToLb(t, setWeight, setWeightLb),
-            (t) => syncLbToKg(t, setWeight, setWeightLb),
-          )}
+          {renderKgLbInputs()}
         </>
       ) : unit === 'KG' ? (
         <>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-              Valor (kg)
-            </Text>
-            <View style={{
-              backgroundColor: colors.primary + '15',
-              borderRadius: 8,
-              paddingHorizontal: 10,
-              paddingVertical: 4,
-            }}>
-              <Text style={{ color: colors.primary, fontSize: 12, fontWeight: '500' }}>
-                kg
-              </Text>
-            </View>
-          </View>
-          {renderKgLbInputs(
-            value,
-            valueLb,
-            (t) => syncKgToLb(t, setValue, setValueLb),
-            (t) => syncLbToKg(t, setValue, setValueLb),
-          )}
+          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>Peso</Text>
+          {renderKgLbInputs()}
         </>
       ) : (
         <>
@@ -295,8 +239,12 @@ export default function UpsertMarkModal({
             Valor ({UNIT_LABELS[unit] || unit})
           </Text>
           <TextInput
-            value={value}
-            onChangeText={setValue}
+            value={amount}
+            onChangeText={(t) => {
+              setAmount(t)
+              setError('')
+            }}
+            accessibilityLabel={`Valor en ${UNIT_LABELS[unit] || unit}`}
             placeholder="Tu marca"
             placeholderTextColor={colors.textSecondary}
             keyboardType="decimal-pad"
@@ -314,8 +262,15 @@ export default function UpsertMarkModal({
         </>
       )}
 
+      {error ? (
+        <Text accessibilityRole="alert" style={{ color: colors.errorText, fontSize: 14, marginBottom: 12 }}>
+          {error}
+        </Text>
+      ) : null}
+
       <TouchableOpacity
         onPress={handleSave}
+        accessibilityRole="button"
         disabled={isSaving}
         style={{
           backgroundColor: colors.primary,
@@ -335,7 +290,7 @@ export default function UpsertMarkModal({
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={handleClose} style={{ padding: 12, alignItems: 'center' }}>
+      <TouchableOpacity onPress={onClose} style={{ padding: 12, alignItems: 'center' }}>
         <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
       </TouchableOpacity>
     </BottomSheetModal>
