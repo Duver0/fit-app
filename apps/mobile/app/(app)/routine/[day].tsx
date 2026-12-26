@@ -64,6 +64,8 @@ export default function RoutineDayScreen() {
   const dayName = routineDay?.name || DAY_LIST[dayOfWeek] || 'Día'
 
   // --- Mutations ---
+  // Con `onError`, una mutación fallida NO lanza excepción: devuelve `data` vacío.
+  // Por eso los handlers comprueban `data` antes de cerrar ventanas.
   const [removeExerciseFromDay, { loading: removingExercise }] = useMutation(
     REMOVE_EXERCISE_FROM_DAY_MUTATION,
     {
@@ -169,10 +171,10 @@ export default function RoutineDayScreen() {
   const handleRemoveExercise = async () => {
     if (!showRemoveConfirm) return
     try {
-      await removeExerciseFromDay({
+      const { data: removed } = await removeExerciseFromDay({
         variables: { dayOfWeek, exerciseId: showRemoveConfirm },
       })
-      setShowRemoveConfirm(null)
+      if (removed) setShowRemoveConfirm(null)
     } catch {
       // error handled by onError callback
     }
@@ -223,7 +225,8 @@ export default function RoutineDayScreen() {
       }
 
       try {
-        await reorderExercises({ variables: { dayOfWeek, exerciseIds: newOrder } })
+        const { data: saved } = await reorderExercises({ variables: { dayOfWeek, exerciseIds: newOrder } })
+        if (!saved) throw new Error('No se guardó el orden')
       } catch {
         // Rollback al estado anterior; el onError del hook ya muestra el toast.
         try {
@@ -279,10 +282,10 @@ export default function RoutineDayScreen() {
   const handleSaveName = async () => {
     setSavingName(true)
     try {
-      await updateDayName({
+      const { data: saved } = await updateDayName({
         variables: { dayOfWeek, name: dayNameInput.trim() || null },
       })
-      setEditingName(false)
+      if (saved) setEditingName(false)
     } catch {
       // handled by onError
     } finally {

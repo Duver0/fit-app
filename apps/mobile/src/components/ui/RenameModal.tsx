@@ -19,7 +19,6 @@ export function RenameModal({ visible, title, placeholder, currentName, saving, 
   // Parte del nombre actual cada vez que se abre.
   useEffect(() => {
     if (visible) setName(currentName)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [visible])
 
   return (

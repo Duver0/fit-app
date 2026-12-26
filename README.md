@@ -32,8 +32,7 @@ fit-app/
 │       └── __tests__/
 ├── api/                        Puntos de entrada de Vercel (ver nota)
 ├── docs/                       Especificaciones y decisiones, por funcionalidad
-├── infra/                      Alternativa para alojarla en un servidor propio
-└── packages/shared/            Enums compartidos (hoy sin uso)
+└── scripts/                    Build de Vercel
 ```
 
 > **¿Por qué hay dos `api`?** Vercel exige que sus funciones estén en `/api` en la raíz. Son dos archivos cortos que solo arrancan el código de `apps/api`.
@@ -101,7 +100,7 @@ También corren solas en cada pull request. `apps/api/src/client-operations.spec
 
 ## Despliegue
 
-Al fusionar en `main` se publica todo: Vercel aplica las migraciones y despliega la API; GitHub Actions publica la app.
+Al fusionar en `main` se publica todo: Vercel aplica las migraciones y despliega la API (`scripts/vercel-build.sh`); GitHub Actions publica la app. Las vistas previas de Vercel compilan pero nunca migran la base de datos.
 
 Variables en Vercel (**nunca en el repositorio**):
 

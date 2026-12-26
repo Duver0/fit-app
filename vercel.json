@@ -1,16 +1,16 @@
 {
   "version": 2,
   "outputDirectory": "public",
-  "installCommand": "npm install --legacy-peer-deps -w apps/api -w packages/shared",
-  "buildCommand": "npx prisma@5.22.0 generate --schema apps/api/prisma/schema.prisma && npx prisma@5.22.0 migrate deploy --schema apps/api/prisma/schema.prisma && npx -p typescript@5 tsc -p apps/api/tsconfig.json",
+  "installCommand": "npm install --legacy-peer-deps -w apps/api",
+  "buildCommand": "sh scripts/vercel-build.sh",
   "functions": {
     "api/graphql.ts": {
       "maxDuration": 10,
-      "includeFiles": "apps/api/**,packages/shared/**,apps/api/prisma/**,node_modules/@prisma/**,node_modules/.prisma/**,apps/api/node_modules/@prisma/**,apps/api/node_modules/.prisma/**"
+      "includeFiles": "apps/api/**,apps/api/prisma/**,node_modules/@prisma/**,node_modules/.prisma/**,apps/api/node_modules/@prisma/**,apps/api/node_modules/.prisma/**"
     },
     "api/cron/disputes.ts": {
       "maxDuration": 30,
-      "includeFiles": "apps/api/**,packages/shared/**,apps/api/prisma/**,node_modules/@prisma/**,node_modules/.prisma/**,apps/api/node_modules/@prisma/**,apps/api/node_modules/.prisma/**"
+      "includeFiles": "apps/api/**,apps/api/prisma/**,node_modules/@prisma/**,node_modules/.prisma/**,apps/api/node_modules/@prisma/**,apps/api/node_modules/.prisma/**"
     }
   },
   "rewrites": [

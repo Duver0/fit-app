@@ -15,9 +15,6 @@ coverage/
 .env.local
 .env.production
 
-# infra
-infra/.env
-
 # Configuración antigua de Render: contenía secretos, no volver a subirla
 render.yaml
 .vercel
