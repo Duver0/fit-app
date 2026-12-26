@@ -85,7 +85,14 @@ export class InvitationsService {
     return true
   }
 
-  async decline(invitationId: string) {
+  async decline(invitationId: string, userId: string) {
+    const invitation = await this.prisma.invitation.findUnique({ where: { id: invitationId } })
+    if (!invitation) throw new NotFoundException()
+    if (invitation.status !== 'PENDING') throw new BadRequestException('La invitación ya no está pendiente')
+
+    const user = await this.prisma.user.findUnique({ where: { id: userId } })
+    if (user?.email !== invitation.inviteeEmail) throw new BadRequestException('El correo no coincide con la invitación')
+
     await this.prisma.invitation.update({
       where: { id: invitationId },
       data: { status: 'DECLINED' },

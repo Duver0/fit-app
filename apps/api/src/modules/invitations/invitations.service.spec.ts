@@ -215,14 +215,25 @@ describe('InvitationsService', () => {
   describe('decline', () => {
     it('should update invitation status to DECLINED', async () => {
       const declinedInvitation = { ...mockInvitation, status: 'DECLINED' }
+      jest.spyOn(prisma.invitation, 'findUnique').mockResolvedValue(mockInvitation as any)
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({ ...mockUser, email: mockInvitation.inviteeEmail } as any)
       jest.spyOn(prisma.invitation, 'update').mockResolvedValue(declinedInvitation as any)
 
-      const result = await service.decline('invite-1')
+      const result = await service.decline('invite-1', 'user-1')
       expect(result).toBe(true)
       expect(prisma.invitation.update).toHaveBeenCalledWith({
         where: { id: 'invite-1' },
         data: { status: 'DECLINED' },
       })
+    })
+
+    it('should not let another user decline the invitation', async () => {
+      jest.spyOn(prisma.invitation, 'findUnique').mockResolvedValue(mockInvitation as any)
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue({ ...mockUser, email: 'other@test.com' } as any)
+      jest.spyOn(prisma.invitation, 'update').mockClear()
+
+      await expect(service.decline('invite-1', 'user-9')).rejects.toThrow(BadRequestException)
+      expect(prisma.invitation.update).not.toHaveBeenCalled()
     })
   })
 

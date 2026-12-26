@@ -2,6 +2,7 @@ import { Resolver, Mutation, Query, Args } from '@nestjs/graphql'
 import { UseGuards } from '@nestjs/common'
 import { DisputesService } from './disputes.service'
 import { GqlAuthGuard } from '../auth/guards/gql-auth.guard'
+import { GroupAccessService } from '../../common/services/group-access.service'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { Dispute } from '../../common/models'
 import { CreateDisputeInput, VoteDisputeInput, VoteOption } from './dto/dispute.input'
@@ -10,7 +11,10 @@ import { User } from '../../common/models'
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class DisputesResolver {
-  constructor(private disputesService: DisputesService) {}
+  constructor(
+    private disputesService: DisputesService,
+    private access: GroupAccessService,
+  ) {}
 
   @Mutation(() => Dispute)
   async createDispute(
@@ -37,7 +41,8 @@ export class DisputesResolver {
   }
 
   @Query(() => [Dispute])
-  async disputes(@Args('performanceId') performanceId: string) {
+  async disputes(@CurrentUser() user: User, @Args('performanceId') performanceId: string) {
+    await this.access.assertPerformance(user, performanceId)
     return this.disputesService.findByPerformance(performanceId)
   }
 
@@ -47,7 +52,8 @@ export class DisputesResolver {
   }
 
   @Query(() => [Dispute])
-  async groupDisputes(@Args('groupId') groupId: string) {
+  async groupDisputes(@CurrentUser() user: User, @Args('groupId') groupId: string) {
+    await this.access.assertGroup(user, groupId)
     return this.disputesService.findByGroup(groupId)
   }
 }
