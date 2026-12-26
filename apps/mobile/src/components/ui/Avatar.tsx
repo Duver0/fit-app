@@ -8,21 +8,13 @@ import { useState } from 'react'
 import { Image } from 'expo-image'
 import { useTheme } from '@/theme/ThemeProvider'
 import { getImageUrl } from '@/lib/api'
+import { getInitials } from '@/utils/format'
 
 interface AvatarProps {
   name: string
   size?: number
   avatarUrl?: string | null
   style?: ViewStyle
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map((part) => part.charAt(0))
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 function getColorFromName(name: string, colors: Record<string, string>): string {

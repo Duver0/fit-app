@@ -1,18 +1,24 @@
 import { useState, useMemo } from 'react'
-import { View, Text, FlatList, TextInput, TouchableOpacity, RefreshControl, Modal, KeyboardAvoidingView, Platform, Pressable, Alert, useWindowDimensions } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, RefreshControl, Alert, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
-import { useQuery, useMutation, useLazyQuery } from '@apollo/client'
+import { useQuery, useMutation } from '@apollo/client'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useAuthStore } from '@/stores/authStore'
-import { EXERCISES_QUERY, GROUP_QUERY, CREATE_EXERCISE_MUTATION, INVITE_TO_GROUP_MUTATION, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, SEARCH_USERS_QUERY, CREATE_EXERCISE_CATEGORY_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
+import { EXERCISES_QUERY, GROUP_QUERY, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
 import { getImageUrl } from '@/lib/api'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import { CreateExerciseModal } from '@/components/exercises/CreateExerciseModal'
+import { ExerciseRow } from '@/components/exercises/ExerciseRow'
+import { CategoryCard } from '@/components/groups/CategoryCard'
+import { CreateCategoryModal } from '@/components/groups/CreateCategoryModal'
+import { GroupMenu } from '@/components/groups/GroupMenu'
+import { InviteModal } from '@/components/groups/InviteModal'
+import { ManageCategoriesModal } from '@/components/groups/ManageCategoriesModal'
+import { RenameModal } from '@/components/ui/RenameModal'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import AvatarPickerModal from '@/components/ui/AvatarPickerModal'
-import BottomSheetModal from '@/components/ui/BottomSheetModal'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
-import { UNITS, UNIT_LABELS } from '@/constants/units'
 
 const CATEGORY_CARD_GAP = 12
 
@@ -29,17 +35,10 @@ export default function GroupDashboardScreen() {
   const { data: groupData } = useQuery(GROUP_QUERY, { variables: { id: groupId } })
 
   // --- Mutations ---
-  const [createExercise, { loading: creating }] = useMutation(CREATE_EXERCISE_MUTATION, {
-    refetchQueries: [{ query: EXERCISES_QUERY, variables: { groupId } }, { query: GROUP_QUERY, variables: { id: groupId } }],
-  })
-  const [inviteToGroup, { loading: inviting }] = useMutation(INVITE_TO_GROUP_MUTATION)
   const [updateGroup, { loading: updating }] = useMutation(UPDATE_GROUP_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
   })
   const [deleteGroupMutation] = useMutation(DELETE_GROUP_MUTATION)
-  const [createCategory] = useMutation(CREATE_EXERCISE_CATEGORY_MUTATION, {
-    refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
-  })
   const [deleteCategory] = useMutation(DELETE_EXERCISE_CATEGORY_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }, { query: EXERCISES_QUERY, variables: { groupId } }],
   })
@@ -52,18 +51,6 @@ export default function GroupDashboardScreen() {
   const [showEditModal, setShowEditModal] = useState(false)
   const [showCatModal, setShowCatModal] = useState(false)
   const [showCatCreateModal, setShowCatCreateModal] = useState(false)
-  const [editName, setEditName] = useState('')
-  const [inviteIdentifier, setInviteIdentifier] = useState('')
-  const [searchResults, setSearchResults] = useState<any[]>([])
-  const [selectedUser, setSelectedUser] = useState<any | null>(null)
-  const [searchTimeout, setSearchTimeout] = useState<NodeJS.Timeout | null>(null)
-  const [catName, setCatName] = useState('')
-  const [showInlineCatCreate, setShowInlineCatCreate] = useState(false)
-
-  const [searchUsers] = useLazyQuery(SEARCH_USERS_QUERY)
-  const [exerciseName, setExerciseName] = useState('')
-  const [exerciseUnit, setExerciseUnit] = useState<string>('KG')
-  const [exerciseCategoryId, setExerciseCategoryId] = useState<string | null>(null)
 
   const exercises: any[] = exercisesData?.exercises || []
   const group = groupData?.group
@@ -81,22 +68,15 @@ export default function GroupDashboardScreen() {
   const columns = listWidth >= 1000 ? 4 : listWidth >= 650 ? 3 : 2
   const cardSize = Math.floor((listWidth - 16 * 2 - CATEGORY_CARD_GAP * (columns - 1)) / columns)
 
-  // Available content width inside the card (padding 12 + border 2 each side)
-  const cardContentWidth = cardSize - 12 * 2 - 2 * 2
-  // Sub-icon size: 2 per row with 4px gap
-  const subIconSize = Math.floor((cardContentWidth - 4) / 2)
-
   // --- Menu handlers ---
   const handleEditGroup = () => {
     setShowMenu(false)
-    setEditName(group?.name || '')
     setShowEditModal(true)
   }
 
-  const handleSaveEdit = async () => {
-    if (!editName.trim()) return
+  const handleSaveEdit = async (name: string) => {
     try {
-      await updateGroup({ variables: { id: groupId, input: { name: editName.trim() } } })
+      await updateGroup({ variables: { id: groupId, input: { name } } })
       setShowEditModal(false)
       showSuccessToast('Nombre del grupo actualizado')
     } catch (e: any) {
@@ -143,86 +123,7 @@ export default function GroupDashboardScreen() {
     )
   }
 
-  // --- Invite to group ---
-  const handleInvite = async () => {
-    const identifier = selectedUser?.email || inviteIdentifier.trim()
-    if (!identifier) return
-    try {
-      const result = await inviteToGroup({
-        variables: { groupId, inviteeIdentifier: identifier },
-      })
-      if (result.errors?.[0]) {
-        showErrorToast(result.errors[0].message)
-        return
-      }
-      showSuccessToast(selectedUser
-        ? `Invitación enviada a ${selectedUser.name}`
-        : 'Invitación enviada',
-      )
-      setShowInviteModal(false)
-      setInviteIdentifier('')
-      setSearchResults([])
-      setSelectedUser(null)
-    } catch (e: any) {
-      const msg = e?.graphQLErrors?.[0]?.message || e?.message || 'Error de red'
-      showErrorToast(msg)
-    }
-  }
-
-  const handleSearch = (text: string) => {
-    setInviteIdentifier(text)
-    setSelectedUser(null)
-    if (searchTimeout) clearTimeout(searchTimeout)
-    if (text.trim().length < 2) {
-      setSearchResults([])
-      return
-    }
-    const timeout = setTimeout(async () => {
-      try {
-        const { data } = await searchUsers({ variables: { query: text.trim() } })
-        setSearchResults(data?.searchUsers || [])
-      } catch {
-        setSearchResults([])
-      }
-    }, 300)
-    setSearchTimeout(timeout)
-  }
-
-  // --- Create exercise ---
-  const handleCreateExercise = async () => {
-    if (!exerciseName.trim()) return
-    try {
-      const vars: any = { input: { groupId, name: exerciseName.trim(), unit: exerciseUnit } }
-      if (exerciseCategoryId) vars.input.categoryId = exerciseCategoryId
-      const result = await createExercise({ variables: vars })
-      if (result.errors?.[0]) {
-        showErrorToast(result.errors[0].message)
-        return
-      }
-      setShowCreateModal(false)
-      setExerciseName('')
-      setExerciseUnit('KG')
-      setExerciseCategoryId(null)
-      showSuccessToast('Ejercicio creado')
-    } catch (e: any) {
-      const msg = e?.graphQLErrors?.[0]?.message || e?.message || 'Error de red'
-      showErrorToast(msg)
-    }
-  }
-
   // --- Category management ---
-  const handleCreateCategory = async () => {
-    if (!catName.trim()) return
-    try {
-      await createCategory({ variables: { input: { groupId, name: catName.trim() } } })
-      setShowCatCreateModal(false)
-      setCatName('')
-      showSuccessToast('Categoría creada')
-    } catch (e: any) {
-      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
-    }
-  }
-
   const handleDeleteCategory = (catId: string, catName: string) => {
     Alert.alert(
       `Eliminar categoría "${catName}"`,
@@ -245,142 +146,6 @@ export default function GroupDashboardScreen() {
     )
   }
 
-  const renderSubIcon = (ex: any, size: number) => {
-    const initials = ex.name.charAt(0).toUpperCase()
-    return (
-      <View
-        key={ex.id}
-        style={{
-          width: size,
-          height: size,
-          borderRadius: 6,
-          backgroundColor: colors.background,
-          justifyContent: 'center',
-          alignItems: 'center',
-          overflow: 'hidden',
-        }}
-      >
-        <ImageWithFallback
-          source={{ uri: getImageUrl(ex.imageUrl) }}
-          style={{ width: size, height: size, borderRadius: 6 }}
-          resizeMode="cover"
-          fallback={<Text style={{ fontSize: size * 0.45, fontWeight: '700', color: colors.primaryText }}>{initials}</Text>}
-        />
-      </View>
-    )
-  }
-
-  const renderCategoryCard = (cat: any) => {
-    const catExercises = exercises.filter((e: any) => e.categoryId === cat.id)
-    const previewExercises = catExercises.slice(0, 4)
-    const gridSize = subIconSize * 2 + 4 // 2 columns + gap
-
-    return (
-      <TouchableOpacity
-        key={cat.id}
-        onPress={() => router.push(`/(app)/groups/${groupId}/categories/${cat.id}`)}
-        activeOpacity={0.7}
-        style={{
-          width: cardSize,
-          borderRadius: 20,
-          backgroundColor: colors.surface,
-          borderWidth: 2,
-          borderColor: colors.border,
-          padding: 12,
-        }}
-      >
-        {/* 2x2 miniature grid centered */}
-        <View style={{
-          flexDirection: 'row', flexWrap: 'wrap', gap: 4,
-          width: gridSize, height: gridSize,
-          alignSelf: 'center',
-        }}>
-          {previewExercises.map(ex => renderSubIcon(ex, subIconSize))}
-          {/* Fill remaining slots if less than 4 exercises */}
-          {Array.from({ length: Math.max(0, 4 - previewExercises.length) }).map((_, i) => (
-            <View
-              key={`empty-${i}`}
-              style={{
-                width: subIconSize,
-                height: subIconSize,
-                borderRadius: 6,
-                backgroundColor: colors.background,
-                opacity: 0.4,
-              }}
-            />
-          ))}
-        </View>
-
-        {/* Category name centered below grid */}
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', marginTop: 10 }}>
-          <Text
-            numberOfLines={1}
-            style={{
-              color: colors.text,
-              fontSize: 15,
-              fontWeight: '600',
-              flexShrink: 1,
-            }}
-          >
-            {cat.name}
-          </Text>
-          <View style={{
-            backgroundColor: colors.primary + '20',
-            borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2,
-            marginLeft: 6,
-          }}>
-            <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '600' }}>
-              {catExercises.length}
-            </Text>
-          </View>
-        </View>
-      </TouchableOpacity>
-    )
-  }
-
-  const renderExerciseItem = ({ item }: { item: any }) => (
-    <TouchableOpacity
-      onPress={() => router.push(`/(app)/groups/${groupId}/exercises/${item.id}`)}
-      activeOpacity={0.7}
-      style={{
-        marginHorizontal: 16,
-        marginBottom: 10,
-        backgroundColor: colors.surface,
-        borderRadius: 14,
-        padding: 14,
-        borderWidth: 1,
-        borderColor: colors.border,
-        flexDirection: 'row',
-        alignItems: 'center',
-      }}
-    >
-      <View style={{
-        width: 48, height: 48, borderRadius: 12, backgroundColor: colors.background,
-        justifyContent: 'center', alignItems: 'center', marginRight: 12, overflow: 'hidden',
-      }}>
-        <ImageWithFallback
-          source={{ uri: getImageUrl(item.imageUrl) }}
-          style={{ width: 48, height: 48, borderRadius: 12 }}
-          resizeMode="cover"
-          fallback={
-            <Text style={{ fontSize: 20, color: colors.primaryText, fontWeight: '700' }}>
-              {item.name.charAt(0).toUpperCase()}
-            </Text>
-          }
-        />
-      </View>
-      <View style={{ flex: 1 }}>
-        <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
-          {item.name}
-        </Text>
-        <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-          {UNIT_LABELS[item.unit] || item.unit}
-        </Text>
-      </View>
-      <Text style={{ color: colors.textSecondary, fontSize: 18 }}>›</Text>
-    </TouchableOpacity>
-  )
-
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader
@@ -394,40 +159,15 @@ export default function GroupDashboardScreen() {
       />
 
       {/* Dropdown menu */}
-      <Modal visible={showMenu} transparent animationType="none">
-        <Pressable style={{ flex: 1 }} onPress={() => setShowMenu(false)}>
-          <View style={{ flex: 1 }}>
-            <View style={{
-              position: 'absolute', top: 56, right: 16, backgroundColor: colors.surface,
-              borderRadius: 12, borderWidth: 1, borderColor: colors.border, minWidth: 200,
-              shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 8,
-            }}>
-              {isOwner && (
-                <TouchableOpacity onPress={handleEditGroup} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                  <Ionicons name="pencil-outline" size={18} color={colors.text} />
-                  <Text style={{ color: colors.text, fontSize: 14 }}>Editar nombre</Text>
-                </TouchableOpacity>
-              )}
-              {isOwner && (
-                <TouchableOpacity onPress={handleChangeImage} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                  <Ionicons name="image-outline" size={18} color={colors.text} />
-                  <Text style={{ color: colors.text, fontSize: 14 }}>Cambiar imagen</Text>
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity onPress={() => { setShowMenu(false); setShowCatModal(true) }} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                <Ionicons name="folder-outline" size={18} color={colors.text} />
-                <Text style={{ color: colors.text, fontSize: 14 }}>Categorías</Text>
-              </TouchableOpacity>
-              {isOwner && (
-                <TouchableOpacity onPress={handleDeleteGroup} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
-                  <Ionicons name="trash-outline" size={18} color={colors.errorText} />
-                  <Text style={{ color: colors.errorText, fontSize: 14 }}>Eliminar grupo</Text>
-                </TouchableOpacity>
-              )}
-            </View>
-          </View>
-        </Pressable>
-      </Modal>
+      <GroupMenu
+        visible={showMenu}
+        onClose={() => setShowMenu(false)}
+        isOwner={!!isOwner}
+        onEdit={handleEditGroup}
+        onChangeImage={handleChangeImage}
+        onCategories={() => { setShowMenu(false); setShowCatModal(true) }}
+        onDelete={handleDeleteGroup}
+      />
 
       <FlatList
         data={uncategorizedExercises}
@@ -508,7 +248,15 @@ export default function GroupDashboardScreen() {
                 style={{ paddingHorizontal: 16, paddingBottom: 8 }}
               >
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CATEGORY_CARD_GAP }}>
-                  {categories.map(renderCategoryCard)}
+                  {categories.map((cat: any) => (
+                    <CategoryCard
+                      key={cat.id}
+                      groupId={groupId!}
+                      category={cat}
+                      exercises={exercises.filter((e: any) => e.categoryId === cat.id)}
+                      size={cardSize}
+                    />
+                  ))}
                 </View>
               </View>
             )}
@@ -528,268 +276,45 @@ export default function GroupDashboardScreen() {
             </Text>
           ) : null
         }
-        renderItem={renderExerciseItem}
+        renderItem={({ item }: { item: any }) => <ExerciseRow groupId={groupId!} exercise={item} />}
       />
 
-      {/* Invite modal */}
-      <Modal visible={showInviteModal} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-            <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
-              <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 4 }}>Invitar al grupo</Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 16 }}>
-                Ingresa el correo, teléfono o nombre completo de la persona
-              </Text>
-
-              {selectedUser ? (
-                <View style={{ backgroundColor: colors.background, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                  <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                    <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{selectedUser.name.charAt(0)}</Text>
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <Text style={{ color: colors.text, fontWeight: '600' }}>{selectedUser.name}</Text>
-                    <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{selectedUser.email}</Text>
-                  </View>
-                  <TouchableOpacity onPress={() => { setSelectedUser(null); setInviteIdentifier(''); setSearchResults([]) }}>
-                    <Ionicons name="close-circle" size={20} color={colors.textSecondary} />
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <TextInput
-                  value={inviteIdentifier}
-                  onChangeText={handleSearch}
-                  placeholder="Correo, teléfono o nombre"
-                  placeholderTextColor={colors.textSecondary}
-                  autoCapitalize="none"
-                  autoCorrect={false}
-                  style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 8, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-                />
-              )}
-
-              {searchResults.length > 0 && !selectedUser && (
-                <View style={{ backgroundColor: colors.background, borderRadius: 12, marginBottom: 16, maxHeight: 200, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
-                  {searchResults.map((u: any) => (
-                    <TouchableOpacity key={u.id} onPress={() => setSelectedUser(u)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                      <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                        <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{u.name.charAt(0)}</Text>
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={{ color: colors.text, fontWeight: '500' }}>{u.name}</Text>
-                        <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{u.email}</Text>
-                      </View>
-                      <Ionicons name="add-circle" size={22} color={colors.primaryText} />
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              <TouchableOpacity onPress={handleInvite} disabled={(!inviteIdentifier.trim() && !selectedUser) || inviting} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: ((!inviteIdentifier.trim() && !selectedUser) || inviting) ? 0.6 : 1 }}>
-                <Text style={{ color: colors.onColor, fontWeight: '600' }}>{inviting ? 'Enviando…' : 'Enviar invitación'}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => { setShowInviteModal(false); setInviteIdentifier('') }} style={{ padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <InviteModal visible={showInviteModal} onClose={() => setShowInviteModal(false)} groupId={groupId!} />
 
       {/* Create exercise modal */}
-      <BottomSheetModal visible={showCreateModal} onClose={() => { setShowCreateModal(false); setExerciseName(''); setExerciseUnit('KG'); setExerciseCategoryId(null); setShowInlineCatCreate(false); setCatName('') }}>
-        <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>Crear ejercicio</Text>
+      <CreateExerciseModal
+        visible={showCreateModal}
+        onClose={() => setShowCreateModal(false)}
+        groupId={groupId!}
+        categories={categories}
+      />
 
-        <TextInput
-          value={exerciseName}
-          onChangeText={setExerciseName}
-          placeholder="Nombre del ejercicio (ej: Press banca)"
-          placeholderTextColor={colors.textSecondary}
-          style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-        />
+      <RenameModal
+        visible={showEditModal}
+        title="Editar grupo"
+        placeholder="Nombre del grupo"
+        currentName={group?.name || ''}
+        saving={updating}
+        onSave={handleSaveEdit}
+        onClose={() => setShowEditModal(false)}
+      />
 
-        {/* Category selector */}
-        <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 8 }}>Categoría (opcional)</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-          <TouchableOpacity
-            onPress={() => setExerciseCategoryId(null)}
-            style={{
-              backgroundColor: !exerciseCategoryId ? colors.primary : colors.background,
-              borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10,
-              borderWidth: 1, borderColor: !exerciseCategoryId ? colors.primary : colors.border,
-            }}
-          >
-            <Text style={{ color: !exerciseCategoryId ? colors.onColor : colors.textSecondary, fontWeight: !exerciseCategoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
-          </TouchableOpacity>
-          {categories.map((cat: any) => (
-            <TouchableOpacity
-              key={cat.id}
-              onPress={() => setExerciseCategoryId(cat.id)}
-              style={{
-                backgroundColor: exerciseCategoryId === cat.id ? colors.primary : colors.background,
-                borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10,
-                borderWidth: 1, borderColor: exerciseCategoryId === cat.id ? colors.primary : colors.border,
-              }}
-            >
-              <Text style={{ color: exerciseCategoryId === cat.id ? colors.onColor : colors.textSecondary, fontWeight: exerciseCategoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
-            </TouchableOpacity>
-          ))}
-          {!showInlineCatCreate && (
-            <TouchableOpacity
-              onPress={() => setShowInlineCatCreate(true)}
-              style={{
-                backgroundColor: colors.background,
-                borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10,
-                borderWidth: 1, borderColor: colors.border, borderStyle: 'dashed',
-                flexDirection: 'row', alignItems: 'center', gap: 4,
-              }}
-            >
-              <Ionicons name="add" size={16} color={colors.primaryText} />
-              <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 13 }}>Nueva</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-        {showInlineCatCreate && (
-          <View style={{ marginBottom: 16, backgroundColor: colors.background, borderRadius: 12, padding: 12, borderWidth: 1, borderColor: colors.primary }}>
-            <TextInput
-              value={catName}
-              onChangeText={setCatName}
-              placeholder="Nombre de la categoría"
-              placeholderTextColor={colors.textSecondary}
-              style={{ backgroundColor: colors.surface, color: colors.text, borderRadius: 8, padding: 12, marginBottom: 8, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-              autoFocus
-            />
-            <View style={{ flexDirection: 'row', gap: 8 }}>
-              <TouchableOpacity
-                onPress={async () => {
-                  if (!catName.trim()) return
-                  try {
-                    const res = await createCategory({ variables: { input: { groupId, name: catName.trim() } } })
-                    const newCatId = res.data?.createExerciseCategory?.id
-                    if (newCatId) setExerciseCategoryId(newCatId)
-                    setCatName('')
-                    setShowInlineCatCreate(false)
-                  } catch (e: any) { showErrorToast(e?.graphQLErrors?.[0]?.message || e.message) }
-                }}
-                disabled={!catName.trim()}
-                style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 8, padding: 10, alignItems: 'center', opacity: !catName.trim() ? 0.6 : 1 }}
-              >
-                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 14 }}>Crear</Text>
-              </TouchableOpacity>
-              <TouchableOpacity onPress={() => { setShowInlineCatCreate(false); setCatName('') }} style={{ padding: 10, alignItems: 'center' }}>
-                <Text style={{ color: colors.textSecondary, fontSize: 14 }}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
+      <ManageCategoriesModal
+        visible={showCatModal}
+        onClose={() => setShowCatModal(false)}
+        categories={categories}
+        exercises={exercises}
+        canDelete={!!isOwner}
+        onDelete={handleDeleteCategory}
+        // Se espera a que cierre esta ventana antes de abrir la otra.
+        onCreate={() => { setShowCatModal(false); setTimeout(() => setShowCatCreateModal(true), 300) }}
+      />
 
-        <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 8 }}>Unidad de medida</Text>
-        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-          {UNITS.map((unit) => (
-            <TouchableOpacity
-              key={unit}
-              onPress={() => setExerciseUnit(unit)}
-              style={{
-                backgroundColor: exerciseUnit === unit ? colors.primary : colors.background,
-                borderRadius: 12, paddingHorizontal: 20, paddingVertical: 12,
-                borderWidth: 1, borderColor: exerciseUnit === unit ? colors.primary : colors.border,
-              }}
-            >
-              <Text style={{ color: exerciseUnit === unit ? colors.onColor : colors.textSecondary, fontWeight: exerciseUnit === unit ? '600' : '400' }}>
-                {UNIT_LABELS[unit]}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-
-        <TouchableOpacity onPress={handleCreateExercise} disabled={!exerciseName.trim() || creating} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: (!exerciseName.trim() || creating) ? 0.6 : 1 }}>
-          <Text style={{ color: colors.onColor, fontWeight: '600' }}>{creating ? 'Creando…' : 'Crear ejercicio'}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setShowCreateModal(false); setExerciseName(''); setExerciseUnit('KG'); setExerciseCategoryId(null); setShowInlineCatCreate(false); setCatName('') }} style={{ padding: 12, alignItems: 'center' }}>
-          <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-        </TouchableOpacity>
-      </BottomSheetModal>
-
-      {/* Edit Group Modal */}
-      <Modal visible={showEditModal} transparent animationType="slide">
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-          <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>Editar grupo</Text>
-            <TextInput
-              placeholder="Nombre del grupo"
-              placeholderTextColor={colors.textSecondary}
-              value={editName}
-              onChangeText={setEditName}
-              style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-            />
-            <TouchableOpacity onPress={handleSaveEdit} disabled={updating || !editName.trim()} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: (updating || !editName.trim()) ? 0.6 : 1 }}>
-              <Text style={{ color: colors.onColor, fontWeight: '600' }}>{updating ? 'Guardando…' : 'Guardar cambios'}</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowEditModal(false)} style={{ padding: 12, alignItems: 'center' }}>
-              <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
-
-      {/* Manage categories modal */}
-      <Modal visible={showCatModal} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-            <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '80%' }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text }}>Categorías</Text>
-                <TouchableOpacity onPress={() => { setShowCatModal(false); setTimeout(() => setShowCatCreateModal(true), 300) }}>
-                  <Ionicons name="add-circle" size={28} color={colors.primaryText} />
-                </TouchableOpacity>
-              </View>
-
-              {categories.length === 0 ? (
-                <View style={{ padding: 24, alignItems: 'center' }}>
-                  <Text style={{ color: colors.textSecondary, textAlign: 'center', marginBottom: 8 }}>No hay categorías aún</Text>
-                  <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 13 }}>Crea categorías como "Pecho", "Espalda", "Piernas" para organizar los ejercicios</Text>
-                </View>
-              ) : (
-                categories.map((cat: any) => {
-                  const catExCount = exercises.filter((e: any) => e.categoryId === cat.id).length
-                  return (
-                    <View key={cat.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                      <Ionicons name="folder" size={20} color={colors.primaryText} style={{ marginRight: 12 }} />
-                      <Text style={{ flex: 1, color: colors.text, fontSize: 15 }}>{cat.name}</Text>
-                      <Text style={{ color: colors.textSecondary, fontSize: 12, marginRight: 12 }}>{catExCount} ej.</Text>
-                      {isOwner && (
-                        <TouchableOpacity onPress={() => handleDeleteCategory(cat.id, cat.name)} style={{ padding: 4 }}>
-                          <Ionicons name="trash-outline" size={20} color={colors.errorText} />
-                        </TouchableOpacity>
-                      )}
-                    </View>
-                  )
-                })
-              )}
-
-              <TouchableOpacity onPress={() => setShowCatModal(false)} style={{ padding: 12, alignItems: 'center', marginTop: 8 }}>
-                <Text style={{ color: colors.textSecondary }}>Cerrar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
-
-      {/* Create category modal */}
-      <BottomSheetModal visible={showCatCreateModal} onClose={() => { setShowCatCreateModal(false); setCatName('') }}>
-        <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>Crear categoría</Text>
-        <TextInput
-          value={catName}
-          onChangeText={setCatName}
-          placeholder="Ej: Pecho, Espalda, Piernas"
-          placeholderTextColor={colors.textSecondary}
-          style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-        />
-        <TouchableOpacity onPress={handleCreateCategory} disabled={!catName.trim()} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: !catName.trim() ? 0.6 : 1 }}>
-          <Text style={{ color: colors.onColor, fontWeight: '600' }}>Crear categoría</Text>
-        </TouchableOpacity>
-        <TouchableOpacity onPress={() => { setShowCatCreateModal(false); setCatName('') }} style={{ padding: 12, alignItems: 'center' }}>
-          <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-        </TouchableOpacity>
-      </BottomSheetModal>
+      <CreateCategoryModal
+        visible={showCatCreateModal}
+        onClose={() => setShowCatCreateModal(false)}
+        groupId={groupId!}
+      />
 
       <AvatarPickerModal
         visible={avatarPickerVisible}

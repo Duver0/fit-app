@@ -8,8 +8,8 @@ import {
   Pressable,
 } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
-import BottomSheetModal from './BottomSheetModal'
-import { NumberSpinner } from './NumberSpinner'
+import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import { NumberSpinner } from '@/components/ui/NumberSpinner'
 import { formatNumber, parseDecimal, toInputValue } from '@/utils/format'
 import { KG_TO_LB, UNIT_LABELS } from '@/constants/units'
 

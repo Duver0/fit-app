@@ -18,7 +18,7 @@ coverage/
 # infra
 infra/.env
 
-# Render config (backend migrado a Fly.io; no commitear secretos)
+# Configuración antigua de Render: contenía secretos, no volver a subirla
 render.yaml
 .vercel
 .env*

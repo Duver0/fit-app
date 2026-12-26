@@ -9,6 +9,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader'
 import InvitationBell from '@/components/InvitationBell'
 import { Ionicons } from '@expo/vector-icons'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { getInitials } from '@/utils/format'
 
 function timeAgo(dateStr: string): string {
   const now = Date.now()
@@ -23,15 +24,6 @@ function timeAgo(dateStr: string): string {
   if (days < 30) return `hace ${days}d`
   const months = Math.floor(days / 30)
   return `hace ${months} ${months === 1 ? 'mes' : 'meses'}`
-}
-
-function getInitials(name: string): string {
-  return name
-    .split(' ')
-    .map(w => w.charAt(0))
-    .join('')
-    .toUpperCase()
-    .slice(0, 2)
 }
 
 export default function GroupsScreen() {
