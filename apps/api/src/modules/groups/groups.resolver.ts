@@ -2,6 +2,7 @@ import { Resolver, Query, Mutation, Args } from '@nestjs/graphql'
 import { UseGuards } from '@nestjs/common'
 import { GroupsService } from './groups.service'
 import { GqlAuthGuard } from '../auth/guards/gql-auth.guard'
+import { GroupAccessService } from '../../common/services/group-access.service'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { Group } from '../../common/models'
 import { CreateGroupInput, UpdateGroupInput } from './dto/group.input'
@@ -10,7 +11,10 @@ import { User } from '../../common/models'
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class GroupsResolver {
-  constructor(private groupsService: GroupsService) {}
+  constructor(
+    private groupsService: GroupsService,
+    private access: GroupAccessService,
+  ) {}
 
   @Query(() => [Group])
   async myGroups(@CurrentUser() user: User) {
@@ -18,12 +22,14 @@ export class GroupsResolver {
   }
 
   @Query(() => Group)
-  async group(@Args('id') id: string) {
+  async group(@CurrentUser() user: User, @Args('id') id: string) {
+    await this.access.assertGroup(user, id)
     return this.groupsService.findById(id)
   }
 
   @Query(() => [Group])
-  async groupMembers(@Args('groupId') groupId: string) {
+  async groupMembers(@CurrentUser() user: User, @Args('groupId') groupId: string) {
+    await this.access.assertGroup(user, groupId)
     const group = await this.groupsService.findById(groupId)
     return group.members
   }

@@ -2,6 +2,7 @@ import { Resolver, Query, Mutation, Args } from '@nestjs/graphql'
 import { UseGuards } from '@nestjs/common'
 import { ExerciseCategoriesService } from './exercise-categories.service'
 import { GqlAuthGuard } from '../auth/guards/gql-auth.guard'
+import { GroupAccessService } from '../../common/services/group-access.service'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { ExerciseCategory } from '../../common/models'
 import { User } from '../../common/models'
@@ -10,15 +11,20 @@ import { CreateExerciseCategoryInput, UpdateExerciseCategoryInput } from './dto/
 @Resolver()
 @UseGuards(GqlAuthGuard)
 export class ExerciseCategoriesResolver {
-  constructor(private categoriesService: ExerciseCategoriesService) {}
+  constructor(
+    private categoriesService: ExerciseCategoriesService,
+    private access: GroupAccessService,
+  ) {}
 
   @Query(() => [ExerciseCategory])
-  async exerciseCategories(@Args('groupId') groupId: string) {
+  async exerciseCategories(@CurrentUser() user: User, @Args('groupId') groupId: string) {
+    await this.access.assertGroup(user, groupId)
     return this.categoriesService.findByGroup(groupId)
   }
 
   @Query(() => ExerciseCategory)
-  async exerciseCategory(@Args('id') id: string) {
+  async exerciseCategory(@CurrentUser() user: User, @Args('id') id: string) {
+    await this.access.assertCategory(user, id)
     return this.categoriesService.findById(id)
   }
 

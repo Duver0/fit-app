@@ -3,6 +3,7 @@ import { UseGuards, Logger } from '@nestjs/common'
 import { ExercisesService } from './exercises.service'
 import { WgerService } from './wger.service'
 import { GqlAuthGuard } from '../auth/guards/gql-auth.guard'
+import { GroupAccessService } from '../../common/services/group-access.service'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { Exercise } from '../../common/models'
 import { WgerSearchResult } from '../../common/models/wger.model'
@@ -41,16 +42,19 @@ export class ExercisesResolver {
 
   constructor(
     private exercisesService: ExercisesService,
+    private access: GroupAccessService,
     private wgerService: WgerService,
   ) {}
 
   @Query(() => [Exercise])
-  async exercises(@Args('groupId') groupId: string) {
+  async exercises(@CurrentUser() user: User, @Args('groupId') groupId: string) {
+    await this.access.assertGroup(user, groupId)
     return this.exercisesService.findByGroup(groupId)
   }
 
   @Query(() => Exercise)
-  async exercise(@Args('id') id: string) {
+  async exercise(@CurrentUser() user: User, @Args('id') id: string) {
+    await this.access.assertExercise(user, id)
     return this.exercisesService.findById(id)
   }
 
