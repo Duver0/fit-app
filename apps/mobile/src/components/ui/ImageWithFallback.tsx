@@ -37,14 +37,15 @@ export default function ImageWithFallback({
   fallback,
   ...props
 }: Props) {
-  const [failed, setFailed] = useState(false)
+  // Se recuerda qué URL falló: si cambia la imagen, se vuelve a intentar.
+  const [failedUri, setFailedUri] = useState<string | null>(null)
 
   // Extraer URI
   const uri = typeof source === 'string' ? source : source?.uri
   const expoSource: ImageSource = uri ? { uri } : (null as any)
 
   // Si no hay source o falló la carga, renderizar fallback
-  if (!uri || failed) {
+  if (!uri || failedUri === uri) {
     if (fallback) {
       return <>{fallback}</>
     }
@@ -55,7 +56,7 @@ export default function ImageWithFallback({
     <Image
       source={expoSource}
       cachePolicy="disk"
-      onError={() => setFailed(true)}
+      onError={() => setFailedUri(uri)}
       {...(props as any)}
     />
   )

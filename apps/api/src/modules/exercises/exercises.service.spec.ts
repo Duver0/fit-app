@@ -1,5 +1,6 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { ExercisesService } from './exercises.service'
+import { ExerciseImageService } from './exercise-image.service'
 import { PrismaService } from '../../prisma/prisma.service'
 import { ForbiddenException, NotFoundException } from '@nestjs/common'
 import { ExerciseUnit } from '@prisma/client'
@@ -58,6 +59,7 @@ describe('ExercisesService', () => {
   beforeEach(async () => {
     const module: TestingModule = await Test.createTestingModule({
       providers: [
+        { provide: ExerciseImageService, useValue: { findFor: jest.fn().mockResolvedValue(null) } },
         ExercisesService,
         {
           provide: PrismaService,

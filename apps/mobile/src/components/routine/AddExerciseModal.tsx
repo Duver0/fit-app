@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Modal, FlatList, ScrollView, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@apollo/client'
+import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { UNITS, UNIT_LABELS } from '@/constants/units'
 import {
   ADD_EXERCISE_TO_DAY_MUTATION,
@@ -278,6 +279,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                         opacity: addingExercise ? 0.6 : 1,
                       }}
                     >
+                      <ExerciseThumb exercise={item} size={44} />
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: colors.text, fontWeight: '500', fontSize: 15 }}>
                           {item.name}

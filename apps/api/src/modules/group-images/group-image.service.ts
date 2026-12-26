@@ -184,6 +184,19 @@ export class GroupImageService {
   }
 
   /**
+   * Primera foto para una búsqueda, apta para guardarse en la base de datos.
+   * Pixabay se omite: sus enlaces caducan a las pocas horas.
+   */
+  async findStablePhoto(query: string): Promise<string | null> {
+    for (const provider of this.providers) {
+      if (provider.name === 'pixabay') continue
+      const [photo] = await provider.search({ query, perPage: 1, page: 1 })
+      if (photo) return photo.url
+    }
+    return null
+  }
+
+  /**
    * Prueba cada proveedor individualmente y devuelve diagnóstico.
    * Útil para debugging desde el cliente.
    */
