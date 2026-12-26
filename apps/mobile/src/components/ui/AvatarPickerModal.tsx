@@ -1,11 +1,17 @@
 import { useState, useCallback, useEffect, useRef } from 'react'
 import {
-  View, Text, TouchableOpacity, Modal, FlatList, Image, ScrollView,
-  ActivityIndicator, TextInput,
+  View,
+  Text,
+  TouchableOpacity,
+  Modal,
+  Image,
+  ScrollView,
+  ActivityIndicator,
+  TextInput,
 } from 'react-native'
-import { useTheme } from '../../theme/ThemeProvider'
-import { getAvatarUrl, getRandomSeed, USER_STYLES, GROUP_STYLES, type AvatarStyle } from '../../lib/avatar'
-import { useGroupImages, type GroupImage } from '../../hooks/useGroupImages'
+import { useTheme } from '@/theme/ThemeProvider'
+import { getAvatarUrl, getRandomSeed, USER_STYLES, GROUP_STYLES, type AvatarStyle } from '@/lib/avatar'
+import { useGroupImages, type GroupImage } from '@/hooks/useGroupImages'
 
 export type PickerContext = 'user' | 'group'
 type Tab = 'avatars' | 'stock'

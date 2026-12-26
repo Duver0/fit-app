@@ -1,10 +1,10 @@
-import { useUIStore } from '../stores/uiStore'
+import { useUIStore } from '@/stores/uiStore'
 
 /**
  * Muestra un toast desde cualquier parte del código (no solo componentes).
  * Útil para mostrar resultados de uploads, acciones manuales, etc.
  */
-export function showToast(
+function showToast(
   message: string,
   type: 'success' | 'error' | 'warning' | 'info' = 'info',
 ) {

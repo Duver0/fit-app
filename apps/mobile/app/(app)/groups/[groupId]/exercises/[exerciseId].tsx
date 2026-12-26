@@ -2,45 +2,27 @@ import { useState, useCallback, useEffect, useRef } from 'react'
 import { View, Text, FlatList, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
-import { useTheme } from '../../../../../src/theme/ThemeProvider'
-import { useRanking } from '../../../../../src/hooks/useRanking'
-import { useDisputes, type DisputeVoteOption } from '../../../../../src/hooks/useDisputes'
-import { useAuth } from '../../../../../src/hooks/useAuth'
-import { useSmartBack } from '../../../../../src/hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useRanking } from '@/hooks/useRanking'
+import { useDisputes, type DisputeVoteOption } from '@/hooks/useDisputes'
+import { useAuth } from '@/hooks/useAuth'
+import { useSmartBack } from '@/hooks/useSmartBack'
 import { useQuery, useMutation } from '@apollo/client'
-import { client } from '../../../../../src/lib/apollo'
-import { seedRankingFromCache, seedPerformanceFromCache, cacheRanking, cachePerformance } from '../../../../../src/lib/exerciseCache'
-import { GROUP_QUERY, EXERCISES_QUERY, DELETE_EXERCISE_MUTATION, UPDATE_EXERCISE_MUTATION, ENRICH_EXERCISE_MUTATION, CHANGE_EXERCISE_CATEGORY_MUTATION, CREATE_EXERCISE_CATEGORY_MUTATION } from '../../../../../src/lib/graphql'
-import { getImageUrl } from '../../../../../src/lib/api'
-import { ExerciseDbSearchModal } from '../../../../../src/components/ui/ExerciseDbSearchModal'
-import ConfirmModal from '../../../../../src/components/ui/ConfirmModal'
-import { showSuccessToast, showErrorToast } from '../../../../../src/lib/toast'
-import BottomSheetModal from '../../../../../src/components/ui/BottomSheetModal'
-import UpsertMarkModal from '../../../../../src/components/ui/UpsertMarkModal'
-import ImageWithFallback from '../../../../../src/components/ui/ImageWithFallback'
-import ScreenHeader from '../../../../../src/components/ui/ScreenHeader'
-import { Skeleton } from '../../../../../src/components/ui/Skeleton'
-import { Podium } from '../../../../../src/components/ui/Podium'
-import { formatNumber } from '../../../../../src/utils/format'
-import { RankingRow } from '../../../../../src/components/ranking/RankingRow'
-
-const UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'reps + peso',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
-
-const PODIUM_UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'pts',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
+import { client } from '@/lib/apollo'
+import { seedRankingFromCache, seedPerformanceFromCache, cacheRanking, cachePerformance } from '@/lib/exerciseCache'
+import { GROUP_QUERY, EXERCISES_QUERY, DELETE_EXERCISE_MUTATION, UPDATE_EXERCISE_MUTATION, ENRICH_EXERCISE_MUTATION, CHANGE_EXERCISE_CATEGORY_MUTATION, CREATE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
+import { ExerciseDbSearchModal } from '@/components/ui/ExerciseDbSearchModal'
+import ConfirmModal from '@/components/ui/ConfirmModal'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import UpsertMarkModal from '@/components/ui/UpsertMarkModal'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { Podium } from '@/components/ui/Podium'
+import { formatNumber } from '@/utils/format'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { RANKING_UNIT_LABELS, UNIT_LABELS } from '@/constants/units'
 
 function ExerciseDetailSkeleton() {
   return (
@@ -180,7 +162,7 @@ export default function ExerciseDetailScreen() {
     name: r.user?.name || 'Usuario',
     value: r.value,
     avatarUrl: r.user?.avatarUrl,
-    unitLabel: exercise ? PODIUM_UNIT_LABELS[exercise.unit] || exercise.unit : undefined,
+    unitLabel: exercise ? RANKING_UNIT_LABELS[exercise.unit] || exercise.unit : undefined,
   }))
 
   // --- Helpers to format the compact "Tu marca" value ---

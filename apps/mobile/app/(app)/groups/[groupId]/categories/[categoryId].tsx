@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Modal, TextInput, KeyboardAvoidingView, Platform } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, RefreshControl, TextInput } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation } from '@apollo/client'
-import { useTheme } from '../../../../../src/theme/ThemeProvider'
-import { GROUP_QUERY, CREATE_EXERCISE_MUTATION, EXERCISES_QUERY, CREATE_EXERCISE_CATEGORY_MUTATION } from '../../../../../src/lib/graphql'
-import { getImageUrl } from '../../../../../src/lib/api'
-import { showSuccessToast, showErrorToast } from '../../../../../src/lib/toast'
-import ScreenHeader from '../../../../../src/components/ui/ScreenHeader'
-import BottomSheetModal from '../../../../../src/components/ui/BottomSheetModal'
-import ImageWithFallback from '../../../../../src/components/ui/ImageWithFallback'
-
-const UNIT_LABELS: Record<string, string> = { KG: 'kg', REPS: 'reps', REPS_AND_WEIGHT: 'reps + peso', MIN: 'min', SEC: 'seg', M: 'm' }
+import { useTheme } from '@/theme/ThemeProvider'
+import { GROUP_QUERY, CREATE_EXERCISE_MUTATION, EXERCISES_QUERY } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { UNITS, UNIT_LABELS } from '@/constants/units'
 
 export default function CategoryExercisesScreen() {
   const { colors } = useTheme()
@@ -93,8 +92,6 @@ export default function CategoryExercisesScreen() {
       <Text style={{ color: colors.textSecondary, fontSize: 18 }}>›</Text>
     </TouchableOpacity>
   )
-
-  const UNITS = ['KG', 'REPS', 'REPS_AND_WEIGHT', 'MIN', 'SEC', 'M']
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>

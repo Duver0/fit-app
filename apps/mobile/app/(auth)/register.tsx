@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { View, Text, TouchableOpacity, ActivityIndicator, ScrollView } from 'react-native'
 import { router } from 'expo-router'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '../../src/theme/ThemeProvider'
-import { useAuth } from '../../src/hooks/useAuth'
-import { Input } from '../../src/components/ui/Input'
-import { authErrorMessage } from '../../src/lib/authErrors'
-import { useSmartBack } from '../../src/hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useAuth } from '@/hooks/useAuth'
+import { Input } from '@/components/ui/Input'
+import { authErrorMessage } from '@/lib/authErrors'
+import { useSmartBack } from '@/hooks/useSmartBack'
 
 export default function RegisterScreen() {
   const { colors } = useTheme()

@@ -2,10 +2,10 @@ import { View } from 'react-native'
 import { Tabs, Redirect } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '../../src/theme/ThemeProvider'
-import { useAuthStore } from '../../src/stores/authStore'
-import TabBarButton from '../../src/components/ui/TabBarButton'
-import { useNotifications } from '../../src/hooks/useNotifications'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useAuthStore } from '@/stores/authStore'
+import TabBarButton from '@/components/ui/TabBarButton'
+import { useNotifications } from '@/hooks/useNotifications'
 
 export default function AppLayout() {
   const { colors } = useTheme()

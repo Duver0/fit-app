@@ -1,7 +1,7 @@
 import { createContext, useContext, ReactNode } from 'react'
 import { useColorScheme } from 'react-native'
 import { colors, ThemeColors } from './colors'
-import { useThemeStore } from '../stores/themeStore'
+import { useThemeStore } from '@/stores/themeStore'
 
 interface ThemeContextValue {
   colors: ThemeColors

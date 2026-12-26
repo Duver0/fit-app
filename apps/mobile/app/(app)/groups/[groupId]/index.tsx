@@ -1,20 +1,18 @@
 import { useState, useMemo } from 'react'
-import { View, Text, FlatList, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, KeyboardAvoidingView, Platform, Image, Pressable, Alert, useWindowDimensions } from 'react-native'
+import { View, Text, FlatList, TextInput, TouchableOpacity, RefreshControl, Modal, KeyboardAvoidingView, Platform, Pressable, Alert, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation, useLazyQuery } from '@apollo/client'
-import { useTheme } from '../../../../src/theme/ThemeProvider'
-import { useAuthStore } from '../../../../src/stores/authStore'
-import { EXERCISES_QUERY, GROUP_QUERY, CREATE_EXERCISE_MUTATION, INVITE_TO_GROUP_MUTATION, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, SEARCH_USERS_QUERY, CREATE_EXERCISE_CATEGORY_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '../../../../src/lib/graphql'
-import { getImageUrl } from '../../../../src/lib/api'
-import { showSuccessToast, showErrorToast } from '../../../../src/lib/toast'
-import ScreenHeader from '../../../../src/components/ui/ScreenHeader'
-import AvatarPickerModal from '../../../../src/components/ui/AvatarPickerModal'
-import BottomSheetModal from '../../../../src/components/ui/BottomSheetModal'
-import ImageWithFallback from '../../../../src/components/ui/ImageWithFallback'
-
-const UNITS = ['KG', 'REPS', 'REPS_AND_WEIGHT', 'MIN', 'SEC', 'M'] as const
-const UNIT_LABELS: Record<string, string> = { KG: 'kg', REPS: 'reps', REPS_AND_WEIGHT: 'reps + peso', MIN: 'min', SEC: 'seg', M: 'm' }
+import { useTheme } from '@/theme/ThemeProvider'
+import { useAuthStore } from '@/stores/authStore'
+import { EXERCISES_QUERY, GROUP_QUERY, CREATE_EXERCISE_MUTATION, INVITE_TO_GROUP_MUTATION, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, SEARCH_USERS_QUERY, CREATE_EXERCISE_CATEGORY_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import AvatarPickerModal from '@/components/ui/AvatarPickerModal'
+import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { UNITS, UNIT_LABELS } from '@/constants/units'
 
 const CATEGORY_CARD_GAP = 12
 
@@ -28,7 +26,7 @@ export default function GroupDashboardScreen() {
   const { data: exercisesData, loading, refetch } = useQuery(EXERCISES_QUERY, {
     variables: { groupId },
   })
-  const { data: groupData, loading: groupLoading } = useQuery(GROUP_QUERY, { variables: { id: groupId } })
+  const { data: groupData } = useQuery(GROUP_QUERY, { variables: { id: groupId } })
 
   // --- Mutations ---
   const [createExercise, { loading: creating }] = useMutation(CREATE_EXERCISE_MUTATION, {
@@ -38,7 +36,7 @@ export default function GroupDashboardScreen() {
   const [updateGroup, { loading: updating }] = useMutation(UPDATE_GROUP_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
   })
-  const [deleteGroupMutation, { loading: deleting }] = useMutation(DELETE_GROUP_MUTATION)
+  const [deleteGroupMutation] = useMutation(DELETE_GROUP_MUTATION)
   const [createCategory] = useMutation(CREATE_EXERCISE_CATEGORY_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
   })
@@ -272,7 +270,7 @@ export default function GroupDashboardScreen() {
     )
   }
 
-  const renderCategoryCard = (cat: any, index: number) => {
+  const renderCategoryCard = (cat: any) => {
     const catExercises = exercises.filter((e: any) => e.categoryId === cat.id)
     const previewExercises = catExercises.slice(0, 4)
     const gridSize = subIconSize * 2 + 4 // 2 columns + gap
@@ -510,7 +508,7 @@ export default function GroupDashboardScreen() {
                 style={{ paddingHorizontal: 16, paddingBottom: 8 }}
               >
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CATEGORY_CARD_GAP }}>
-                  {categories.map((cat: any, i: number) => renderCategoryCard(cat, i))}
+                  {categories.map(renderCategoryCard)}
                 </View>
               </View>
             )}

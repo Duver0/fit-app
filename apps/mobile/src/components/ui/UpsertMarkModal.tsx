@@ -7,14 +7,13 @@ import {
   ActivityIndicator,
   Pressable,
 } from 'react-native'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 import BottomSheetModal from './BottomSheetModal'
 import { NumberSpinner } from './NumberSpinner'
-import { formatNumber, parseDecimal, toInputValue } from '../../utils/format'
+import { formatNumber, parseDecimal, toInputValue } from '@/utils/format'
+import { KG_TO_LB, UNIT_LABELS } from '@/constants/units'
 
 // ── Conversion helpers ────────────────────────────────────────────────
-const KG_TO_LB = 2.20462
-
 function kgToLbText(kg: number): string {
   return formatNumber(kg * KG_TO_LB, 1)
 }
@@ -23,15 +22,6 @@ function kgToLbText(kg: number): string {
 function convert(text: string, factor: number, decimals: number): string {
   const value = parseDecimal(text)
   return value > 0 ? formatNumber(value * factor, decimals) : ''
-}
-
-const UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'reps + peso',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
 }
 
 // ── Types ─────────────────────────────────────────────────────────────

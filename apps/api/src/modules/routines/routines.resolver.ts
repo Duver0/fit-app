@@ -6,15 +6,11 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { User } from '../../common/models/user.model'
 import { RoutineDay, RoutineExercise, ExerciseWithPerformance } from '../../common/models/routine.model'
 import { Group } from '../../common/models/group.model'
-import { PrismaService } from '../../prisma/prisma.service'
 
 @Resolver(() => RoutineExercise)
 @UseGuards(GqlAuthGuard)
 export class RoutinesResolver {
-  constructor(
-    private routinesService: RoutinesService,
-    private prisma: PrismaService,
-  ) {}
+  constructor(private routinesService: RoutinesService) {}
 
   @ResolveField(() => Group, { nullable: true })
   group(@Parent() routineExercise: any): Group | null {

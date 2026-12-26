@@ -1,0 +1,11 @@
+// Operaciones de la API, agrupadas por tema.
+export * from './admin'
+export * from './auth'
+export * from './disputes'
+export * from './exercises'
+export * from './groups'
+export * from './images'
+export * from './invitations'
+export * from './notifications'
+export * from './performance'
+export * from './routine'

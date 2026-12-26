@@ -55,17 +55,3 @@ export function getRandomSeed(): string {
   }
   return result
 }
-
-/**
- * Crea una lista de N URLs de avatar para mostrar en un grid.
- * Cada una con un seed distinto y el mismo style.
- */
-export function getAvatarGrid(options: { style?: AvatarStyle; count?: number; size?: number } = {}): string[] {
-  const count = options.count || 6
-  const size = options.size || 120
-  const urls: string[] = []
-  for (let i = 0; i < count; i++) {
-    urls.push(getAvatarUrl({ style: options.style, seed: getRandomSeed(), size }))
-  }
-  return urls
-}

@@ -17,8 +17,8 @@ import { useLocalSearchParams, router } from 'expo-router'
 import { useQuery, useMutation, useApolloClient } from '@apollo/client'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '../../../src/theme/ThemeProvider'
-import { useSmartBack } from '../../../src/hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useSmartBack } from '@/hooks/useSmartBack'
 import {
   ROUTINE_DAY_QUERY,
   ADD_EXERCISE_TO_DAY_MUTATION,
@@ -32,45 +32,24 @@ import {
   MY_GROUPS_QUERY,
   CREATE_EXERCISE_MUTATION,
   EXERCISE_CATEGORIES_QUERY,
-} from '../../../src/lib/graphql'
-import ScreenHeader from '../../../src/components/ui/ScreenHeader'
-import { Skeleton } from '../../../src/components/ui/Skeleton'
-import { ErrorState } from '../../../src/components/ui/ErrorState'
-import { EmptyState } from '../../../src/components/ui/EmptyState'
-import ConfirmModal from '../../../src/components/ui/ConfirmModal'
-import BottomSheetModal from '../../../src/components/ui/BottomSheetModal'
-import UpsertMarkModal from '../../../src/components/ui/UpsertMarkModal'
-import { showSuccessToast, showErrorToast } from '../../../src/lib/toast'
-import { formatNumber } from '../../../src/utils/format'
-import { DAY_NAMES, DayOfWeek } from '../../../src/utils/dayHelpers'
-
-// Convert DAY_NAMES Record to array for backward compatibility
-const DAY_NAMES_ARRAY = [
-  DAY_NAMES[0 as DayOfWeek],
-  DAY_NAMES[1 as DayOfWeek],
-  DAY_NAMES[2 as DayOfWeek],
-  DAY_NAMES[3 as DayOfWeek],
-  DAY_NAMES[4 as DayOfWeek],
-  DAY_NAMES[5 as DayOfWeek],
-  DAY_NAMES[6 as DayOfWeek],
-]
-
-const UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'reps + peso',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
+} from '@/graphql'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { EmptyState } from '@/components/ui/EmptyState'
+import ConfirmModal from '@/components/ui/ConfirmModal'
+import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import UpsertMarkModal from '@/components/ui/UpsertMarkModal'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import { formatNumber } from '@/utils/format'
+import { DAY_LIST } from '@/utils/dayHelpers'
+import { UNITS, UNIT_LABELS } from '@/constants/units'
 
 // LayoutAnimation no requiere plugin de babel (a diferencia de reanimated).
 // En Android debe habilitarse explícitamente.
 if (Platform.OS === 'android' && UIManager.setLayoutAnimationEnabledExperimental) {
   UIManager.setLayoutAnimationEnabledExperimental(true)
 }
-
-const UNIT_OPTIONS = ['KG', 'REPS', 'REPS_AND_WEIGHT', 'MIN', 'SEC', 'M'] as const
 
 type MarkPart = { text: string; bold: boolean }
 
@@ -176,7 +155,7 @@ export default function RoutineDayScreen() {
   })
 
   const routineDay = data?.routineDay
-  const dayName = routineDay?.name || DAY_NAMES_ARRAY[dayOfWeek] || 'Día'
+  const dayName = routineDay?.name || DAY_LIST[dayOfWeek] || 'Día'
 
   // --- Mutations ---
   const [addExerciseToDay, { loading: addingExercise }] = useMutation(
@@ -601,7 +580,7 @@ export default function RoutineDayScreen() {
         <TouchableOpacity
           onPress={() => setShowKebabMenu(true)}
           accessibilityRole="button"
-          accessibilityLabel={`Opciones de ${DAY_NAMES_ARRAY[dayOfWeek]}`}
+          accessibilityLabel={`Opciones de ${DAY_LIST[dayOfWeek]}`}
           hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           style={{
             width: 44,
@@ -623,7 +602,7 @@ export default function RoutineDayScreen() {
           exercises.length > 0 ? (
             <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
               <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-                {routineDay?.name ? `${DAY_NAMES_ARRAY[dayOfWeek]} · ` : ''}
+                {routineDay?.name ? `${DAY_LIST[dayOfWeek]} · ` : ''}
                 {exercises.length} {exercises.length === 1 ? 'ejercicio' : 'ejercicios'}
               </Text>
               <TouchableOpacity
@@ -812,7 +791,7 @@ export default function RoutineDayScreen() {
             <TextInput
               value={dayNameInput}
               onChangeText={setDayNameInput}
-              placeholder={DAY_NAMES_ARRAY[dayOfWeek] || 'Día'}
+              placeholder={DAY_LIST[dayOfWeek] || 'Día'}
               placeholderTextColor={colors.textSecondary}
               autoFocus
               style={{
@@ -965,7 +944,7 @@ export default function RoutineDayScreen() {
             </Text>
 
             <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
-              {DAY_NAMES_ARRAY.map((name, index) => {
+              {DAY_LIST.map((name, index) => {
                 const isCurrent = index === dayOfWeek
                 return (
                   <TouchableOpacity
@@ -1160,7 +1139,7 @@ export default function RoutineDayScreen() {
                 {/* Unit picker */}
                 <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>Unidad de medida *</Text>
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-                  {UNIT_OPTIONS.map((u) => (
+                  {UNITS.map((u) => (
                     <TouchableOpacity
                       key={u}
                       onPress={() => setNewExUnit(u)}

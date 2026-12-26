@@ -6,8 +6,8 @@ import {
 } from 'react-native'
 import { useState } from 'react'
 import { Image } from 'expo-image'
-import { useTheme } from '../../theme/ThemeProvider'
-import { getImageUrl } from '../../lib/api'
+import { useTheme } from '@/theme/ThemeProvider'
+import { getImageUrl } from '@/lib/api'
 
 interface AvatarProps {
   name: string

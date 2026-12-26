@@ -1,6 +1,6 @@
 import { View, Text, StyleSheet } from 'react-native'
 import { Avatar } from './Avatar'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 
 interface ExerciseWithImage {
   id: string
@@ -12,7 +12,6 @@ interface AvatarStackProps {
   exercises: ExerciseWithImage[]
   maxVisible?: number
   size?: number
-  showCount?: boolean
 }
 
 const DEFAULT_MAX_VISIBLE = 4
@@ -22,7 +21,6 @@ export function AvatarStack({
   exercises,
   maxVisible = DEFAULT_MAX_VISIBLE,
   size = DEFAULT_SIZE,
-  showCount = true,
 }: AvatarStackProps) {
   const { colors } = useTheme()
 
@@ -97,11 +95,6 @@ const styles = StyleSheet.create({
     top: 0,
     left: 0,
     borderRadius: 9999,
-  },
-  count: {
-    fontWeight: '600',
-    marginLeft: 6,
-    flexShrink: 0,
   },
   overflow: {
     backgroundColor: '#E8E0D8',

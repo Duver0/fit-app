@@ -9,7 +9,7 @@ vi.mock('@apollo/client', () => ({
 }))
 
 import { useQuery, useMutation } from '@apollo/client'
-import { useInvitations } from '../../src/hooks/useInvitations'
+import { useInvitations } from '@/hooks/useInvitations'
 
 const mockInvitations = [
   {

@@ -1,6 +1,6 @@
 import { View, Text, ViewStyle, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 import { Button } from './Button'
 
 interface EmptyStateProps {

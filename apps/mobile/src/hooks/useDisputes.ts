@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from '@apollo/client'
-import { DISPUTES_QUERY, VOTE_DISPUTE_MUTATION } from '../lib/graphql'
+import { DISPUTES_QUERY, VOTE_DISPUTE_MUTATION } from '@/graphql'
 
 /** FAKE = refutar la marca; REAL = mantenerla. */
 export type DisputeVoteOption = 'REAL' | 'FAKE'

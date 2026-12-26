@@ -1,8 +1,8 @@
 import { View, Text, ViewStyle, StyleSheet } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 import { Avatar } from './Avatar'
-import { formatNumber } from '../../utils/format'
+import { formatNumber } from '@/utils/format'
 
 interface PodiumItem {
   rank: number

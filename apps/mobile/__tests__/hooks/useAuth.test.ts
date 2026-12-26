@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { renderHook, act } from '@testing-library/react-hooks'
-import { useAuth } from '../../src/hooks/useAuth'
-import { useAuthStore, type User } from '../../src/stores/authStore'
+import { useAuth } from '@/hooks/useAuth'
+import { useAuthStore, type User } from '@/stores/authStore'
 
 // Mock Apollo Client
 vi.mock('@apollo/client', () => ({

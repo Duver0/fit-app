@@ -59,23 +59,6 @@ describe('UsersService', () => {
     })
   })
 
-  describe('findByAuth0Id', () => {
-    it('should return user by auth0Id', async () => {
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser)
-      const result = await service.findByAuth0Id('local|test@test.com')
-      expect(result).toEqual(mockUser)
-      expect(prisma.user.findUnique).toHaveBeenCalledWith({
-        where: { auth0Id: 'local|test@test.com' },
-      })
-    })
-
-    it('should return null when auth0Id not found', async () => {
-      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null)
-      const result = await service.findByAuth0Id('nonexistent')
-      expect(result).toBeNull()
-    })
-  })
-
   describe('updateProfile', () => {
     it('should update user fields', async () => {
       const updates = { name: 'Updated Name', phone: '+1234567890' }

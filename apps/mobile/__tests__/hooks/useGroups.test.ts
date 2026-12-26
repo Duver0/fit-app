@@ -9,7 +9,7 @@ vi.mock('@apollo/client', () => ({
 }))
 
 import { useQuery, useMutation } from '@apollo/client'
-import { useGroups } from '../../src/hooks/useGroups'
+import { useGroups } from '@/hooks/useGroups'
 
 const mockGroups = [
   {

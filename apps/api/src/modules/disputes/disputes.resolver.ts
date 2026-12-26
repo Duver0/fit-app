@@ -5,7 +5,7 @@ import { GqlAuthGuard } from '../auth/guards/gql-auth.guard'
 import { GroupAccessService } from '../../common/services/group-access.service'
 import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { Dispute } from '../../common/models'
-import { CreateDisputeInput, VoteDisputeInput, VoteOption } from './dto/dispute.input'
+import { CreateDisputeInput, VoteDisputeInput } from './dto/dispute.input'
 import { User } from '../../common/models'
 
 @Resolver()

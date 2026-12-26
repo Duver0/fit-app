@@ -1,9 +1,9 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { ME_QUERY, LOGIN_MUTATION } from '../../src/lib/graphql'
-import { client } from '../../src/lib/apollo'
-import { renewSessionIfNeeded } from '../../src/lib/session'
-import { useAuthStore, type User } from '../../src/stores/authStore'
-import { useUIStore } from '../../src/stores/uiStore'
+import { ME_QUERY, LOGIN_MUTATION } from '@/graphql'
+import { client } from '@/lib/apollo'
+import { renewSessionIfNeeded } from '@/lib/session'
+import { useAuthStore, type User } from '@/stores/authStore'
+import { useUIStore } from '@/stores/uiStore'
 
 const user: User = { id: 'u1', email: 'a@b.co', name: 'Ana', role: 'USER' }
 const DAY = 24 * 60 * 60 * 1000

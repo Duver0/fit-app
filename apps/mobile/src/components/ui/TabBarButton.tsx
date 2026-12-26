@@ -1,5 +1,5 @@
 import { useRef, useCallback } from 'react'
-import { TouchableOpacity, View, Text, Platform } from 'react-native'
+import { TouchableOpacity, Platform } from 'react-native'
 import { router } from 'expo-router'
 import type { BottomTabBarButtonProps } from '@react-navigation/bottom-tabs'
 

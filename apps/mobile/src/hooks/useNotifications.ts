@@ -1,23 +1,9 @@
 import { useEffect, useRef } from 'react'
 import { Platform } from 'react-native'
 import { useRouter } from 'expo-router'
-import { gql } from '@apollo/client'
-import { client } from '../lib/apollo'
-import { useAuthStore } from '../stores/authStore'
-
-const VAPID_KEY_QUERY = gql`
-  query VapidPublicKey {
-    vapidPublicKey
-  }
-`
-
-const REGISTER_WEB_PUSH_MUTATION = gql`
-  mutation RegisterWebPushSubscription($input: RegisterWebPushSubscriptionInput!) {
-    registerWebPushSubscription(input: $input) {
-      id
-    }
-  }
-`
+import { VAPID_KEY_QUERY, REGISTER_WEB_PUSH_MUTATION } from '@/graphql'
+import { client } from '@/lib/apollo'
+import { useAuthStore } from '@/stores/authStore'
 
 /**
  * Push notification hook for PWA.

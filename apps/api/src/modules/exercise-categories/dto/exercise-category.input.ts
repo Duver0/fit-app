@@ -1,5 +1,5 @@
 import { InputType, Field } from '@nestjs/graphql'
-import { IsUUID, IsString, MinLength, MaxLength, IsOptional } from 'class-validator'
+import { IsUUID, IsString, MinLength, MaxLength } from 'class-validator'
 
 @InputType()
 export class CreateExerciseCategoryInput {

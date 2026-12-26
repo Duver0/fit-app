@@ -8,8 +8,8 @@ import {
   Platform,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useTheme } from '../../theme/ThemeProvider'
-import { useUIStore, Toast as ToastType } from '../../stores/uiStore'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useUIStore, Toast as ToastType } from '@/stores/uiStore'
 
 const TOAST_DURATION = 4000
 const ANIMATION_DURATION = 300

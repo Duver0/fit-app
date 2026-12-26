@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useAuthStore, type User } from '../../src/stores/authStore'
+import { useAuthStore, type User } from '@/stores/authStore'
 
 const mockUser: User = {
   id: 'user-1',

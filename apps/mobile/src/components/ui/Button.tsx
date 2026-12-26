@@ -4,9 +4,8 @@ import {
   ActivityIndicator,
   ViewStyle,
   StyleSheet,
-  TextStyle,
 } from 'react-native'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 
 interface ButtonProps {
   title: string

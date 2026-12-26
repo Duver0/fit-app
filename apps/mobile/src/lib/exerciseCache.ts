@@ -1,6 +1,6 @@
-import { RANKING_QUERY, MY_PERFORMANCE_QUERY } from './graphql'
+import { RANKING_QUERY, MY_PERFORMANCE_QUERY } from '@/graphql'
 import { client } from './apollo'
-import { useAuthStore } from '../stores/authStore'
+import { useAuthStore } from '@/stores/authStore'
 
 interface RankingShape {
   items: any[]

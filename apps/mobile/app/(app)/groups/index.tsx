@@ -1,14 +1,14 @@
 import { useEffect } from 'react'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl } from 'react-native'
 import { router } from 'expo-router'
-import { useTheme } from '../../../src/theme/ThemeProvider'
-import { useGroups } from '../../../src/hooks/useGroups'
-import { useAuthStore } from '../../../src/stores/authStore'
-import { getImageUrl } from '../../../src/lib/api'
-import ScreenHeader from '../../../src/components/ui/ScreenHeader'
-import InvitationBell from '../../../src/components/InvitationBell'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useGroups } from '@/hooks/useGroups'
+import { useAuthStore } from '@/stores/authStore'
+import { getImageUrl } from '@/lib/api'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import InvitationBell from '@/components/InvitationBell'
 import { Ionicons } from '@expo/vector-icons'
-import ImageWithFallback from '../../../src/components/ui/ImageWithFallback'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 
 function timeAgo(dateStr: string): string {
   const now = Date.now()

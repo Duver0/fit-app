@@ -14,9 +14,9 @@ import {
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLazyQuery } from '@apollo/client'
-import { useTheme } from '../../theme/ThemeProvider'
-import { SEARCH_EXERCISES_QUERY, SEARCH_STOCK_IMAGES_QUERY } from '../../lib/graphql'
-import { getImageUrl } from '../../lib/api'
+import { useTheme } from '@/theme/ThemeProvider'
+import { SEARCH_EXERCISES_QUERY, SEARCH_STOCK_IMAGES_QUERY } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
 import ImageWithFallback from './ImageWithFallback'
 
 interface WgerExercise {

@@ -1,21 +1,21 @@
 import { useState } from 'react'
-import { View, Text, FlatList, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator, Image } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, TextInput, Modal, Alert, ActivityIndicator } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation, useLazyQuery } from '@apollo/client'
 import { Ionicons } from '@expo/vector-icons'
-import { useTheme } from '../../../../src/theme/ThemeProvider'
-import { useAuthStore } from '../../../../src/stores/authStore'
-import { GROUP_QUERY, INVITE_TO_GROUP_MUTATION, REMOVE_MEMBER_MUTATION, SEARCH_USERS_QUERY } from '../../../../src/lib/graphql'
-import { getImageUrl } from '../../../../src/lib/api'
-import { showSuccessToast, showErrorToast } from '../../../../src/lib/toast'
-import ScreenHeader from '../../../../src/components/ui/ScreenHeader'
-import ImageWithFallback from '../../../../src/components/ui/ImageWithFallback'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useAuthStore } from '@/stores/authStore'
+import { GROUP_QUERY, INVITE_TO_GROUP_MUTATION, REMOVE_MEMBER_MUTATION, SEARCH_USERS_QUERY } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
 
 export default function MembersScreen() {
   const { colors } = useTheme()
   const { groupId } = useLocalSearchParams<{ groupId: string }>()
   const currentUser = useAuthStore(state => state.user)
-  const { data, loading, refetch } = useQuery(GROUP_QUERY, { variables: { id: groupId } })
+  const { data } = useQuery(GROUP_QUERY, { variables: { id: groupId } })
   const [inviteMutation, { loading: inviting }] = useMutation(INVITE_TO_GROUP_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
   })

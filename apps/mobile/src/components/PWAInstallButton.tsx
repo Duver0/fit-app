@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { View, Text, TouchableOpacity, Platform } from 'react-native'
-import { useTheme } from '../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 import { Ionicons } from '@expo/vector-icons'
 
 // Extend WindowEventMap to include beforeinstallprompt

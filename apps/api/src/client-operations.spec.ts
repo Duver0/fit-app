@@ -1,4 +1,4 @@
-import { readFileSync } from 'fs'
+import { readdirSync, readFileSync } from 'fs'
 import { join } from 'path'
 import { GraphQLSchemaHost } from '@nestjs/graphql'
 import { Test } from '@nestjs/testing'
@@ -11,9 +11,9 @@ import { AppModule } from './app.module'
 // Las operaciones de la app se escriben a mano. Esta prueba detecta las que la
 // API rechazaría por no coincidir con su esquema.
 describe('operaciones GraphQL de la app', () => {
-  const files = ['lib/graphql.ts', 'hooks/useNotifications.ts']
-  const operations = files.flatMap((file) => {
-    const source = readFileSync(join(__dirname, '../../mobile/src', file), 'utf8')
+  const folder = join(__dirname, '../../mobile/src/graphql')
+  const operations = readdirSync(folder).flatMap((file) => {
+    const source = readFileSync(join(folder, file), 'utf8')
     return [...source.matchAll(/gql`([\s\S]*?)`/g)].map(([, document]) => ({
       name: /(?:query|mutation)\s+(\w+)/.exec(document)?.[1] ?? file,
       document,

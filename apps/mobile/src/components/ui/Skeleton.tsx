@@ -1,6 +1,6 @@
-import { View, Animated, ViewStyle, StyleSheet } from 'react-native'
+import { Animated, ViewStyle, StyleSheet } from 'react-native'
 import { useEffect, useRef } from 'react'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 
 interface SkeletonProps {
   width?: number | string
