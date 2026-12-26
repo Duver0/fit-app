@@ -191,8 +191,8 @@ describe('RoutinesService', () => {
         .mockResolvedValue([mockDayWithExercises])
 
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       const result = await service.getRoutineDays('user-1')
 
@@ -222,15 +222,24 @@ describe('RoutinesService', () => {
         orderBy: { dayOfWeek: 'asc' },
       })
 
-      expect(prisma.performanceRecord.findUnique).toHaveBeenCalledWith({
-        where: {
-          exerciseId_userId_groupId: {
-            exerciseId: 'exercise-1',
-            userId: 'user-1',
-            groupId: 'group-1',
-          },
-        },
+      expect(prisma.performanceRecord.findMany).toHaveBeenCalledWith({
+        where: { userId: 'user-1', exerciseId: { in: ['exercise-1'] } },
       })
+    })
+
+    it('debería usar una sola consulta de marcas para toda la semana', async () => {
+      const days = [0, 1, 2, 3].map((dayOfWeek) => ({
+        ...mockDayWithExercises,
+        id: `day-${dayOfWeek}`,
+        dayOfWeek,
+      }))
+      jest.spyOn(prisma.routineDay, 'findMany').mockResolvedValue(days)
+      jest.spyOn(prisma.performanceRecord, 'findMany').mockResolvedValue([])
+
+      const result = await service.getRoutineDays('user-1')
+
+      expect(prisma.performanceRecord.findMany).toHaveBeenCalledTimes(1)
+      expect(result.every((d) => d.exercises[0].myPerformance === null)).toBe(true)
     })
 
     it('debería retornar lista vacía si no tiene días', async () => {
@@ -265,8 +274,8 @@ describe('RoutinesService', () => {
         .mockResolvedValue(mockDayWithExercises)
 
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       const result = await service.getRoutineDay('user-1', 1)
 
@@ -330,8 +339,8 @@ describe('RoutinesService', () => {
         .spyOn(prisma.routineDay, 'findUnique')
         .mockResolvedValue(mockDayWithExercises)
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       const result = await service.addExerciseToDay('user-1', 1, 'exercise-1')
 
@@ -400,8 +409,8 @@ describe('RoutinesService', () => {
         .spyOn(prisma.routineDay, 'findUnique')
         .mockResolvedValue(mockDayWithExercises)
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       await service.addExerciseToDay('user-1', 1, 'exercise-1')
 
@@ -471,8 +480,8 @@ describe('RoutinesService', () => {
         .spyOn(prisma.routineDay, 'findUnique')
         .mockResolvedValue(mockDayWithExercises)
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue({ ...mockPerformance, value: 0 } as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([{ ...mockPerformance, value: 0 }] as any)
 
       const result = await service.addExerciseToDay('user-1', 1, 'exercise-1')
 
@@ -531,8 +540,8 @@ describe('RoutinesService', () => {
         .spyOn(prisma.routineDay, 'findUnique')
         .mockResolvedValue(mockDayWithExercises)
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       const result = await service.removeExerciseFromDay(
         'user-1',
@@ -611,8 +620,8 @@ describe('RoutinesService', () => {
         .spyOn(prisma.routineDay, 'findUnique')
         .mockResolvedValue(reorderedDay)
       jest
-        .spyOn(prisma.performanceRecord, 'findUnique')
-        .mockResolvedValue(mockPerformance as any)
+        .spyOn(prisma.performanceRecord, 'findMany')
+        .mockResolvedValue([mockPerformance] as any)
 
       const result = await service.reorderExercises(
         'user-1',
@@ -717,7 +726,7 @@ describe('RoutinesService', () => {
         }
         return finalDay
       })
-      jest.spyOn(prisma.performanceRecord, 'findUnique').mockResolvedValue(mockPerformance as any)
+      jest.spyOn(prisma.performanceRecord, 'findMany').mockResolvedValue([mockPerformance] as any)
     }
 
     it('debería lanzar BadRequestException si desde y hacia son el mismo día', async () => {
