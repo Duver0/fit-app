@@ -1,5 +1,5 @@
 import { useQuery, useMutation } from '@apollo/client'
-import { MY_GROUPS_QUERY, CREATE_GROUP_MUTATION } from '../lib/graphql'
+import { MY_GROUPS_QUERY, CREATE_GROUP_MUTATION } from '@/graphql'
 
 export function useGroups() {
   const { data, loading, error, refetch } = useQuery(MY_GROUPS_QUERY, {

@@ -5,10 +5,6 @@ import { PrismaService } from '../../prisma/prisma.service'
 export class UsersService {
   constructor(private prisma: PrismaService) {}
 
-  async findByAuth0Id(auth0Id: string) {
-    return this.prisma.user.findUnique({ where: { auth0Id } })
-  }
-
   async findById(id: string) {
     return this.prisma.user.findUnique({ where: { id } })
   }

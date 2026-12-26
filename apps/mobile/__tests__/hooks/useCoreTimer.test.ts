@@ -14,7 +14,7 @@ vi.mock('expo-av', () => ({
 // Mock del módulo que expone la fuente del beep, para que en el entorno de
 // test de Node no se intente ejecutar el `require` del asset binario .wav.
 // Vitest hace hoisting de este mock antes de importar el hook.
-vi.mock('../../src/lib/sound', () => ({
+vi.mock('@/lib/sound', () => ({
   BEEP_SOURCE: 0,
   LONG_BEEP_SOURCE: 0,
 }))
@@ -27,7 +27,7 @@ import {
   normalizeRestMode,
   useCoreTimer,
   type TimerConfig,
-} from '../../src/hooks/useCoreTimer'
+} from '@/hooks/useCoreTimer'
 
 const base: TimerConfig = {
   totalTime: 180,

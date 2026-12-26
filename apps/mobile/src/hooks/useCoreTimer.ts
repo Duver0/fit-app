@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Audio } from 'expo-av'
-import { BEEP_SOURCE, LONG_BEEP_SOURCE } from '../lib/sound'
+import { BEEP_SOURCE, LONG_BEEP_SOURCE } from '@/lib/sound'
 
 export type TimerStatus = 'idle' | 'countdown' | 'running' | 'paused' | 'finished'
 
@@ -38,7 +38,7 @@ export function restExerciseIndexes(totalExercises: number, mode: RestMode): num
 }
 
 /** Minutos enteros de la base configurada. */
-export function totalMinutes(totalSeconds: number): number {
+function totalMinutes(totalSeconds: number): number {
   return Math.floor(Math.max(0, totalSeconds) / 60)
 }
 

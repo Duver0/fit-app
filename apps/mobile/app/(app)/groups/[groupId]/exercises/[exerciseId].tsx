@@ -1,87 +1,31 @@
-import { useState, useCallback, useEffect, useRef } from 'react'
-import { View, Text, FlatList, TextInput, TouchableOpacity, ActivityIndicator, RefreshControl, Modal, Pressable, KeyboardAvoidingView, Platform, ScrollView } from 'react-native'
+import { useState, useEffect, useRef } from 'react'
+import { View, Text, FlatList, TouchableOpacity, RefreshControl, Modal, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
-import { useTheme } from '../../../../../src/theme/ThemeProvider'
-import { useRanking } from '../../../../../src/hooks/useRanking'
-import { useDisputes, type DisputeVoteOption } from '../../../../../src/hooks/useDisputes'
-import { useAuth } from '../../../../../src/hooks/useAuth'
-import { useSmartBack } from '../../../../../src/hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useRanking } from '@/hooks/useRanking'
+import { useAuth } from '@/hooks/useAuth'
+import { useSmartBack } from '@/hooks/useSmartBack'
 import { useQuery, useMutation } from '@apollo/client'
-import { client } from '../../../../../src/lib/apollo'
-import { seedRankingFromCache, seedPerformanceFromCache, cacheRanking, cachePerformance } from '../../../../../src/lib/exerciseCache'
-import { GROUP_QUERY, EXERCISES_QUERY, DELETE_EXERCISE_MUTATION, UPDATE_EXERCISE_MUTATION, ENRICH_EXERCISE_MUTATION, CHANGE_EXERCISE_CATEGORY_MUTATION, CREATE_EXERCISE_CATEGORY_MUTATION } from '../../../../../src/lib/graphql'
-import { getImageUrl } from '../../../../../src/lib/api'
-import { ExerciseDbSearchModal } from '../../../../../src/components/ui/ExerciseDbSearchModal'
-import ConfirmModal from '../../../../../src/components/ui/ConfirmModal'
-import { showSuccessToast, showErrorToast } from '../../../../../src/lib/toast'
-import BottomSheetModal from '../../../../../src/components/ui/BottomSheetModal'
-import UpsertMarkModal from '../../../../../src/components/ui/UpsertMarkModal'
-import ImageWithFallback from '../../../../../src/components/ui/ImageWithFallback'
-import ScreenHeader from '../../../../../src/components/ui/ScreenHeader'
-import { Skeleton } from '../../../../../src/components/ui/Skeleton'
-import { Podium } from '../../../../../src/components/ui/Podium'
-import { formatNumber } from '../../../../../src/utils/format'
-import { RankingRow } from '../../../../../src/components/ranking/RankingRow'
-
-const UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'reps + peso',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
-
-const PODIUM_UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  REPS_AND_WEIGHT: 'pts',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
-
-function ExerciseDetailSkeleton() {
-  return (
-    <ScrollView
-      style={{ flex: 1 }}
-      contentContainerStyle={{ paddingBottom: 100 }}
-      showsVerticalScrollIndicator={false}
-    >
-      {/* Imagen del ejercicio */}
-      <View style={{ padding: 16, alignItems: 'center' }}>
-        <Skeleton width={120} height={120} borderRadius={24} style={{ marginBottom: 16 }} />
-      </View>
-
-      {/* Tu marca */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-        <Skeleton width="100%" height={56} borderRadius={12} />
-      </View>
-
-      {/* Top 3 destacado */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-          <Skeleton width={22} height={22} borderRadius={6} />
-          <Skeleton width={150} height={18} borderRadius={4} />
-        </View>
-        <Skeleton width="100%" height={140} borderRadius={16} />
-      </View>
-
-      {/* Ranking completo header */}
-      <View style={{ paddingHorizontal: 16, marginBottom: 8, marginTop: 4 }}>
-        <Skeleton width={160} height={18} borderRadius={4} />
-      </View>
-
-      {/* Filas de ranking */}
-      <View style={{ paddingHorizontal: 16, gap: 12, marginTop: 8 }}>
-        <Skeleton width="100%" height={64} borderRadius={12} />
-        <Skeleton width="100%" height={64} borderRadius={12} />
-        <Skeleton width="100%" height={64} borderRadius={12} />
-      </View>
-    </ScrollView>
-  )
-}
+import { client } from '@/lib/apollo'
+import { seedRankingFromCache, seedPerformanceFromCache, cacheRanking, cachePerformance } from '@/lib/exerciseCache'
+import { GROUP_QUERY, EXERCISES_QUERY, DELETE_EXERCISE_MUTATION, UPDATE_EXERCISE_MUTATION, ENRICH_EXERCISE_MUTATION } from '@/graphql'
+import { getImageUrl } from '@/lib/api'
+import { ExerciseDbSearchModal } from '@/components/exercises/ExerciseDbSearchModal'
+import ConfirmModal from '@/components/ui/ConfirmModal'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
+import UpsertMarkModal from '@/components/exercises/UpsertMarkModal'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { CreateDisputeModal } from '@/components/disputes/CreateDisputeModal'
+import { DisputesModal } from '@/components/disputes/DisputesModal'
+import { ChangeCategoryModal } from '@/components/exercises/ChangeCategoryModal'
+import { ExerciseDetailSkeleton } from '@/components/exercises/ExerciseDetailSkeleton'
+import { RenameModal } from '@/components/ui/RenameModal'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { Podium } from '@/components/ranking/Podium'
+import { formatNumber } from '@/utils/format'
+import { RankingRow } from '@/components/ranking/RankingRow'
+import { RANKING_UNIT_LABELS, UNIT_LABELS } from '@/constants/units'
 
 export default function ExerciseDetailScreen() {
   const { colors } = useTheme()
@@ -115,24 +59,13 @@ export default function ExerciseDetailScreen() {
 
   const [showUpsert, setShowUpsert] = useState(false)
   const [showDispute, setShowDispute] = useState<string | null>(null)
-  const [disputeReason, setDisputeReason] = useState('')
   const [disputeVotingPerformanceId, setDisputeVotingPerformanceId] = useState<string | null>(null)
   const [showMenu, setShowMenu] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
-  const [editName, setEditName] = useState('')
   const [showDbSearch, setShowDbSearch] = useState(false)
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [deletingExercise, setDeletingExercise] = useState(false)
   const [showCategoryModal, setShowCategoryModal] = useState(false)
-  const [catCreateMode, setCatCreateMode] = useState(false)
-  const [newCatName, setNewCatName] = useState('')
-  const [createCategory] = useMutation(CREATE_EXERCISE_CATEGORY_MUTATION, {
-    refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
-  })
-  const [changingCategory, setChangingCategory] = useState(false)
-
-  const { disputes, isLoading: disputesLoading, isVoting, vote } = useDisputes(disputeVotingPerformanceId || '')
-
   const exercise = groupData?.group?.exercises?.find((e: any) => e.id === exerciseId)
 
   const [updateExercise, { loading: updating }] = useMutation(UPDATE_EXERCISE_MUTATION, {
@@ -149,13 +82,6 @@ export default function ExerciseDetailScreen() {
     ],
   })
 
-  const [changeCategoryMutation] = useMutation(CHANGE_EXERCISE_CATEGORY_MUTATION, {
-    refetchQueries: [
-      { query: GROUP_QUERY, variables: { id: groupId } },
-      { query: EXERCISES_QUERY, variables: { groupId } },
-    ],
-  })
-
   const isOwner = currentUser?.id && (
     groupData?.group?.owner?.id === currentUser.id ||
     exercise?.createdBy?.id === currentUser.id
@@ -165,13 +91,8 @@ export default function ExerciseDetailScreen() {
   const myRankItem = ranking.find((r: any) => r.user?.id === currentUser?.id)
   const myRank = myRankItem?.rank ?? null
 
-  // Se puede disputar la marca de otra persona si no hay ya una disputa abierta.
-  const disputedRow = ranking.find((r: any) => r.id === disputeVotingPerformanceId)
-  const canDispute =
-    !!disputedRow &&
-    disputedRow.user?.id !== currentUser?.id &&
-    !disputesLoading &&
-    !disputes.some((d: any) => d.status === 'OPEN')
+  const isOwnDisputedMark =
+    ranking.find((r: any) => r.id === disputeVotingPerformanceId)?.user?.id === currentUser?.id
 
   // --- Top 3 data for Podium ---
   const top3 = ranking.filter((r: any) => r.rank <= 3)
@@ -180,7 +101,7 @@ export default function ExerciseDetailScreen() {
     name: r.user?.name || 'Usuario',
     value: r.value,
     avatarUrl: r.user?.avatarUrl,
-    unitLabel: exercise ? PODIUM_UNIT_LABELS[exercise.unit] || exercise.unit : undefined,
+    unitLabel: exercise ? RANKING_UNIT_LABELS[exercise.unit] || exercise.unit : undefined,
   }))
 
   // --- Helpers to format the compact "Tu marca" value ---
@@ -201,7 +122,6 @@ export default function ExerciseDetailScreen() {
   const handleConfirmDelete = async () => {
     setShowDeleteConfirm(false)
     setDeletingExercise(true)
-    console.log('[DeleteExercise] iniciando eliminación | exerciseId:', exerciseId)
     try {
       const result = await client.mutate({
         mutation: DELETE_EXERCISE_MUTATION,
@@ -221,7 +141,6 @@ export default function ExerciseDetailScreen() {
         return
       }
 
-      console.log('[DeleteExercise] eliminado correctamente')
       client.refetchQueries({ include: ['Group', 'Exercises'] }).catch(() => {})
       showSuccessToast('Ejercicio eliminado')
       handleBack()
@@ -245,14 +164,12 @@ export default function ExerciseDetailScreen() {
 
   const handleEditExercise = () => {
     setShowMenu(false)
-    setEditName(exercise?.name || '')
     setShowEditModal(true)
   }
 
-  const handleSaveEdit = async () => {
-    if (!editName.trim()) return
+  const handleSaveEdit = async (name: string) => {
     try {
-      await updateExercise({ variables: { input: { id: exerciseId, name: editName.trim() } } })
+      await updateExercise({ variables: { input: { id: exerciseId, name } } })
       setShowEditModal(false)
       showSuccessToast('Nombre del ejercicio actualizado')
     } catch (e: any) {
@@ -303,49 +220,6 @@ export default function ExerciseDetailScreen() {
     } catch (e: any) {
       showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
     }
-  }
-
-  const handleDispute = async () => {
-    if (!showDispute || disputeReason.trim().length < 10) return
-    try {
-      await createDispute(showDispute, disputeReason.trim())
-      setShowDispute(null)
-      showSuccessToast('Disputa enviada al grupo')
-      setDisputeReason('')
-    } catch (e: any) {
-      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
-    }
-  }
-
-  const handleVote = useCallback(async (disputeId: string, voteValue: DisputeVoteOption) => {
-    try {
-      await vote(disputeId, voteValue)
-    } catch (e: any) {
-      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
-    }
-  }, [vote])
-
-  const getUserVote = useCallback((dispute: any) => {
-    if (!currentUser) return null
-    return dispute.votes?.find((v: any) => v.user.id === currentUser.id) || null
-  }, [currentUser])
-
-  const renderDisputeStatus = (status: string) => {
-    switch (status) {
-      case 'OPEN':
-        return { label: 'Abierta', color: colors.warningText }
-      case 'APPROVED':
-        return { label: 'Aprobada', color: colors.primaryText }
-      case 'REJECTED':
-        return { label: 'Rechazada', color: colors.errorText }
-      default:
-        return { label: status, color: colors.textSecondary }
-    }
-  }
-
-  // --- Convertimos a upsert pre-fill ---
-  const openUpsertWithCurrent = () => {
-    setShowUpsert(true)
   }
 
   return (
@@ -482,7 +356,7 @@ export default function ExerciseDetailScreen() {
             <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
               {myPerformance?.value ? (
                 <TouchableOpacity
-                  onPress={openUpsertWithCurrent}
+                  onPress={() => setShowUpsert(true)}
                   accessibilityRole="button"
                   accessibilityLabel={`Actualizar tu marca, ${formatCompactValue(myPerformance)}`}
                   style={{
@@ -614,339 +488,43 @@ export default function ExerciseDetailScreen() {
       />
 
       {/* --- Create Dispute Modal --- */}
-      <Modal visible={!!showDispute} transparent animationType="slide">
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-          <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>
-              Disputar marca
-            </Text>
-            <TextInput
-              placeholder="¿Por qué no es válida? (mínimo 10 letras)"
-              placeholderTextColor={colors.textSecondary}
-              value={disputeReason} onChangeText={setDisputeReason}
-              multiline numberOfLines={3}
-              style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, minHeight: 80, textAlignVertical: 'top', fontSize: 16 }}
-            />
-            <TouchableOpacity onPress={handleDispute} disabled={disputeReason.trim().length < 10}
-              style={{ backgroundColor: colors.error, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: disputeReason.trim().length >= 10 ? 1 : 0.6 }}>
-              <Text style={{ color: colors.onColor, fontWeight: '600' }}>Enviar disputa</Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => { setShowDispute(null); setDisputeReason('') }} style={{ padding: 12, alignItems: 'center' }}>
-              <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <CreateDisputeModal
+        performanceId={showDispute}
+        onClose={() => setShowDispute(null)}
+        onCreate={createDispute}
+      />
 
       {/* --- Dispute Voting Modal --- */}
-      <Modal visible={!!disputeVotingPerformanceId} transparent animationType="slide">
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-          <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, maxHeight: '80%' }}>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>
-              Disputas de la marca
-            </Text>
-
-            {disputesLoading ? (
-              <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-                <ActivityIndicator color={colors.primaryText} size="large" />
-              </View>
-            ) : disputes.length === 0 ? (
-              <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-                <Text style={{ color: colors.textSecondary, fontSize: 15 }}>
-                  Sin disputas para esta marca
-                </Text>
-              </View>
-            ) : (
-              <FlatList
-                data={disputes}
-                keyExtractor={(d: any) => d.id}
-                style={{ maxHeight: 400 }}
-                renderItem={({ item: dispute }: any) => {
-                  const userVote = getUserVote(dispute)
-                  const rebuttalVotes = dispute.votes?.filter((v: any) => v.vote === 'FAKE').length || 0
-                  const keepVotes = dispute.votes?.filter((v: any) => v.vote === 'REAL').length || 0
-                  const statusInfo = renderDisputeStatus(dispute.status)
-
-                  return (
-                    <View style={{
-                      backgroundColor: colors.background,
-                      borderRadius: 12,
-                      padding: 16,
-                      marginBottom: 12,
-                      borderWidth: 1,
-                      borderColor: colors.border,
-                    }}>
-                      <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
-                        <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>
-                          Iniciada por {dispute.initiatedBy?.name || 'Usuario'}
-                        </Text>
-                        <View style={{
-                          backgroundColor: statusInfo.color + '20',
-                          borderRadius: 12,
-                          paddingHorizontal: 10,
-                          paddingVertical: 3,
-                        }}>
-                          <Text style={{ color: statusInfo.color, fontSize: 12, fontWeight: '500' }}>
-                            {statusInfo.label}
-                          </Text>
-                        </View>
-                      </View>
-
-                      <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 12, fontStyle: 'italic' }}>
-                        "{dispute.reason}"
-                      </Text>
-
-                      <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 12 }}>
-                        <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-                          {rebuttalVotes} refutan  ·  {keepVotes} mantienen
-                        </Text>
-                        <Text style={{ color: colors.textSecondary, fontSize: 13, marginLeft: 12 }}>
-                          ({dispute.votes?.length || 0} voto{(dispute.votes?.length || 0) !== 1 ? 's' : ''})
-                        </Text>
-                      </View>
-
-                      {dispute.status === 'APPROVED' && (
-                        <View style={{ backgroundColor: colors.success + '15', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-                          <Text style={{ color: colors.primaryText, fontWeight: '500', fontSize: 13 }}>
-                            Disputa aprobada — la marca ha sido refutada
-                          </Text>
-                        </View>
-                      )}
-                      {dispute.status === 'REJECTED' && (
-                        <View style={{ backgroundColor: colors.error + '15', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-                          <Text style={{ color: colors.errorText, fontWeight: '500', fontSize: 13 }}>
-                            Disputa rechazada — la marca se mantiene
-                          </Text>
-                        </View>
-                      )}
-
-                      {dispute.status === 'OPEN' && (
-                        <>
-                          {userVote ? (
-                            <View style={{
-                              backgroundColor: userVote.vote === 'FAKE'
-                                ? colors.error + '15'
-                                : colors.success + '15',
-                              borderRadius: 8,
-                              padding: 10,
-                              flexDirection: 'row',
-                              alignItems: 'center',
-                            }}>
-                              <Text style={{
-                                fontWeight: '600',
-                                fontSize: 13,
-                                color: userVote.vote === 'FAKE' ? colors.errorText : colors.primaryText,
-                              }}>
-                                {userVote.vote === 'FAKE'
-                                  ? 'Votaste por refutar esta marca'
-                                  : 'Votaste por mantener esta marca'
-                                }
-                              </Text>
-                            </View>
-                          ) : (
-                            <View style={{ flexDirection: 'row' }}>
-                              <TouchableOpacity
-                                onPress={() => handleVote(dispute.id, 'FAKE')}
-                                disabled={isVoting}
-                                style={{
-                                  flex: 1,
-                                  backgroundColor: colors.error,
-                                  borderRadius: 24,
-                                  paddingVertical: 12,
-                                  alignItems: 'center',
-                                  marginRight: 8,
-                                  opacity: isVoting ? 0.6 : 1,
-                                }}
-                              >
-                                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 13 }}>
-                                  Refutar
-                                </Text>
-                              </TouchableOpacity>
-                              <TouchableOpacity
-                                onPress={() => handleVote(dispute.id, 'REAL')}
-                                disabled={isVoting}
-                                style={{
-                                  flex: 1,
-                                  backgroundColor: colors.success,
-                                  borderRadius: 24,
-                                  paddingVertical: 12,
-                                  alignItems: 'center',
-                                  opacity: isVoting ? 0.6 : 1,
-                                }}
-                              >
-                                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 13 }}>
-                                  Mantener
-                                </Text>
-                              </TouchableOpacity>
-                            </View>
-                          )}
-                        </>
-                      )}
-                    </View>
-                  )
-                }}
-              />
-            )}
-
-            {canDispute && (
-              <TouchableOpacity
-                onPress={() => {
-                  setShowDispute(disputeVotingPerformanceId)
-                  setDisputeVotingPerformanceId(null)
-                }}
-                accessibilityRole="button"
-                style={{ borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.errorText, marginBottom: 4 }}
-              >
-                <Text style={{ color: colors.errorText, fontWeight: '600', fontSize: 15 }}>Disputar esta marca</Text>
-              </TouchableOpacity>
-            )}
-
-            <TouchableOpacity onPress={() => setDisputeVotingPerformanceId(null)} style={{ padding: 12, alignItems: 'center' }}>
-              <Text style={{ color: colors.textSecondary }}>Cerrar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <DisputesModal
+        performanceId={disputeVotingPerformanceId}
+        isOwnMark={isOwnDisputedMark}
+        currentUserId={currentUser?.id}
+        onClose={() => setDisputeVotingPerformanceId(null)}
+        onDispute={() => {
+          setShowDispute(disputeVotingPerformanceId)
+          setDisputeVotingPerformanceId(null)
+        }}
+      />
 
       {/* --- Edit Exercise Modal --- */}
-      <Modal visible={showEditModal} transparent animationType="slide">
-        <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-          <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
-            <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 16 }}>
-              Editar ejercicio
-            </Text>
-            <TextInput
-              placeholder="Nombre del ejercicio"
-              placeholderTextColor={colors.textSecondary}
-              value={editName}
-              onChangeText={setEditName}
-              style={{
-                backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16,
-                borderWidth: 1, borderColor: colors.border, fontSize: 16,
-              }}
-            />
-            <TouchableOpacity
-              onPress={handleSaveEdit}
-              disabled={updating || !editName.trim()}
-              style={{
-                backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8,
-                opacity: (updating || !editName.trim()) ? 0.6 : 1,
-              }}
-            >
-              <Text style={{ color: colors.onColor, fontWeight: '600' }}>
-                {updating ? 'Guardando…' : 'Guardar cambios'}
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity onPress={() => setShowEditModal(false)} style={{ padding: 12, alignItems: 'center' }}>
-              <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-            </TouchableOpacity>
-          </View>
-        </View>
-      </Modal>
+      <RenameModal
+        visible={showEditModal}
+        title="Editar ejercicio"
+        placeholder="Nombre del ejercicio"
+        currentName={exercise?.name || ''}
+        saving={updating}
+        onSave={handleSaveEdit}
+        onClose={() => setShowEditModal(false)}
+      />
 
       {/* --- Change category modal --- */}
-      <Modal visible={showCategoryModal} transparent animationType="slide">
-        <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, justifyContent: 'flex-end' }}>
-          <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(0,0,0,0.4)' }}>
-            <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
-              <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
-                <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text }}>Cambiar categoría</Text>
-                {!catCreateMode && (
-                  <TouchableOpacity onPress={() => setCatCreateMode(true)}>
-                    <Ionicons name="add-circle" size={28} color={colors.primaryText} />
-                  </TouchableOpacity>
-                )}
-              </View>
-
-              {catCreateMode ? (
-                <View style={{ marginBottom: 16 }}>
-                  <TextInput
-                    value={newCatName}
-                    onChangeText={setNewCatName}
-                    placeholder="Nombre de la nueva categoría"
-                    placeholderTextColor={colors.textSecondary}
-                    style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 14, marginBottom: 12, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
-                    autoFocus
-                  />
-                  <TouchableOpacity
-                    onPress={async () => {
-                      if (!newCatName.trim()) return
-                      try {
-                        await createCategory({ variables: { input: { groupId, name: newCatName.trim() } } })
-                        setCatCreateMode(false)
-                        setNewCatName('')
-                      } catch (e: any) { showErrorToast(e?.graphQLErrors?.[0]?.message || e.message) }
-                    }}
-                    disabled={!newCatName.trim()}
-                    style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 12, alignItems: 'center', opacity: !newCatName.trim() ? 0.6 : 1 }}
-                  >
-                    <Text style={{ color: colors.onColor, fontWeight: '600' }}>Crear categoría</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity onPress={() => { setCatCreateMode(false); setNewCatName('') }} style={{ padding: 8, alignItems: 'center', marginTop: 4 }}>
-                    <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Cancelar</Text>
-                  </TouchableOpacity>
-                </View>
-              ) : (
-                <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 12 }}>
-                  Categoría actual: {exercise?.category?.name || 'Sin categoría'}
-                </Text>
-              )}
-
-              {!catCreateMode && (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 24 }}>
-                  <TouchableOpacity
-                    onPress={async () => {
-                      if (!exercise?.categoryId) { setShowCategoryModal(false); return }
-                      setChangingCategory(true)
-                      try {
-                        await changeCategoryMutation({ variables: { id: exerciseId, categoryId: null } })
-                        showSuccessToast('Categoría removida')
-                        setShowCategoryModal(false)
-                      } catch (e: any) { showErrorToast(e?.graphQLErrors?.[0]?.message || e.message) }
-                      finally { setChangingCategory(false) }
-                    }}
-                    style={{
-                      backgroundColor: !exercise?.categoryId ? colors.primary : colors.background,
-                      borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10,
-                      borderWidth: 1, borderColor: !exercise?.categoryId ? colors.primary : colors.border,
-                    }}
-                  >
-                    <Text style={{ color: !exercise?.categoryId ? colors.onColor : colors.textSecondary, fontWeight: !exercise?.categoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
-                  </TouchableOpacity>
-                  {(groupData?.group?.categories || []).map((cat: any) => (
-                    <TouchableOpacity
-                      key={cat.id}
-                      onPress={async () => {
-                        if (exercise?.categoryId === cat.id) { setShowCategoryModal(false); return }
-                        setChangingCategory(true)
-                        try {
-                          await changeCategoryMutation({ variables: { id: exerciseId, categoryId: cat.id } })
-                          showSuccessToast(`Categoría cambiada a "${cat.name}"`)
-                          setShowCategoryModal(false)
-                        } catch (e: any) { showErrorToast(e?.graphQLErrors?.[0]?.message || e.message) }
-                        finally { setChangingCategory(false) }
-                      }}
-                      disabled={changingCategory}
-                      style={{
-                        backgroundColor: exercise?.categoryId === cat.id ? colors.primary : colors.background,
-                        borderRadius: 12, paddingHorizontal: 16, paddingVertical: 10,
-                        borderWidth: 1, borderColor: exercise?.categoryId === cat.id ? colors.primary : colors.border,
-                        opacity: changingCategory ? 0.6 : 1,
-                      }}
-                    >
-                      <Text style={{ color: exercise?.categoryId === cat.id ? colors.onColor : colors.textSecondary, fontWeight: exercise?.categoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
-
-              <TouchableOpacity onPress={() => setShowCategoryModal(false)} style={{ padding: 12, alignItems: 'center' }}>
-                <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
-              </TouchableOpacity>
-            </View>
-          </View>
-        </KeyboardAvoidingView>
-      </Modal>
+      <ChangeCategoryModal
+        visible={showCategoryModal}
+        onClose={() => setShowCategoryModal(false)}
+        groupId={groupId!}
+        exercise={exercise}
+        categories={groupData?.group?.categories || []}
+      />
 
       <ExerciseDbSearchModal
         visible={showDbSearch}

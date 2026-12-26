@@ -2,13 +2,13 @@ import { useState } from 'react'
 import { View, Text, TouchableOpacity, Modal, FlatList, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useQuery, useMutation } from '@apollo/client'
-import { useTheme } from '../theme/ThemeProvider'
-import { MY_INVITATIONS_QUERY, ACCEPT_INVITATION_MUTATION, DECLINE_INVITATION_MUTATION } from '../lib/graphql'
+import { useTheme } from '@/theme/ThemeProvider'
+import { MY_INVITATIONS_QUERY, ACCEPT_INVITATION_MUTATION, DECLINE_INVITATION_MUTATION } from '@/graphql'
 
 export default function InvitationBell() {
   const { colors } = useTheme()
   const [showModal, setShowModal] = useState(false)
-  const { data, loading, refetch } = useQuery(MY_INVITATIONS_QUERY)
+  const { data, loading } = useQuery(MY_INVITATIONS_QUERY)
   const [acceptMutation] = useMutation(ACCEPT_INVITATION_MUTATION, { refetchQueries: [{ query: MY_INVITATIONS_QUERY }] })
   const [declineMutation] = useMutation(DECLINE_INVITATION_MUTATION, { refetchQueries: [{ query: MY_INVITATIONS_QUERY }] })
 

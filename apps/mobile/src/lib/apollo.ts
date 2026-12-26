@@ -1,8 +1,8 @@
 import { ApolloClient, InMemoryCache, createHttpLink, from } from '@apollo/client'
 import { onError } from '@apollo/client/link/error'
 import { setContext } from '@apollo/client/link/context'
-import { useAuthStore } from '../stores/authStore'
-import { useUIStore } from '../stores/uiStore'
+import { useAuthStore } from '@/stores/authStore'
+import { useUIStore } from '@/stores/uiStore'
 
 // Apunta a la función serverless de Vercel (sobrescribible con EXPO_PUBLIC_API_URL).
 const API_URL = process.env.EXPO_PUBLIC_API_URL || 'https://fit-app-lake-gamma.vercel.app/graphql'

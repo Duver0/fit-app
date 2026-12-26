@@ -4,7 +4,7 @@ import {
   MY_PERFORMANCE_QUERY,
   UPSERT_PERFORMANCE_MUTATION,
   CREATE_DISPUTE_MUTATION,
-} from '../lib/graphql'
+} from '@/graphql'
 
 export function useRanking(exerciseId: string) {
   const { data: rankingData, loading, error, refetch } = useQuery(RANKING_QUERY, {

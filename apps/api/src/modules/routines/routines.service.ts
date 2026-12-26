@@ -130,7 +130,7 @@ export class RoutinesService {
     }
 
     // Auto-create a performance record with value 0 if none exists
-    const performance = await this.prisma.performanceRecord.upsert({
+    await this.prisma.performanceRecord.upsert({
       where: {
         exerciseId_userId_groupId: {
           exerciseId,

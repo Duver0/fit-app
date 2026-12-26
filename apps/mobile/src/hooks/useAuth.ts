@@ -1,9 +1,9 @@
 import { useMutation } from '@apollo/client'
-import { useAuthStore } from '../stores/authStore'
+import { useAuthStore } from '@/stores/authStore'
 import {
   LOGIN_MUTATION,
   REGISTER_MUTATION,
-} from '../lib/graphql'
+} from '@/graphql'
 
 export function useAuth() {
   const { token, user, isAuthenticated, setAuth, clearAuth } = useAuthStore()

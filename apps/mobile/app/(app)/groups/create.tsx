@@ -1,10 +1,10 @@
 import { useState } from 'react'
 import { View, Text, TouchableOpacity } from 'react-native'
-import { useSmartBack } from '../../../src/hooks/useSmartBack'
-import { useTheme } from '../../../src/theme/ThemeProvider'
-import { useGroups } from '../../../src/hooks/useGroups'
-import { Input } from '../../../src/components/ui/Input'
-import ScreenHeader from '../../../src/components/ui/ScreenHeader'
+import { useSmartBack } from '@/hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useGroups } from '@/hooks/useGroups'
+import { Input } from '@/components/ui/Input'
+import ScreenHeader from '@/components/ui/ScreenHeader'
 
 export default function CreateGroupScreen() {
   const { colors } = useTheme()

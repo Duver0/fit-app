@@ -1,6 +1,6 @@
 import { client } from './apollo'
-import { REFRESH_SESSION_MUTATION } from './graphql'
-import { useAuthStore } from '../stores/authStore'
+import { REFRESH_SESSION_MUTATION } from '@/graphql'
+import { useAuthStore } from '@/stores/authStore'
 
 /** Edad a partir de la cual conviene renovar el token (dura 30 días). */
 const RENEW_AFTER_MS = 24 * 60 * 60 * 1000

@@ -1,7 +1,6 @@
 import React from 'react'
 import {
   Modal,
-  View,
   Pressable,
   KeyboardAvoidingView,
   Platform,
@@ -9,7 +8,7 @@ import {
   ScrollView,
   StyleSheet,
 } from 'react-native'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 
 interface BottomSheetModalProps {
   visible: boolean

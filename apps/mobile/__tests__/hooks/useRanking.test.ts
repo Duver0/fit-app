@@ -9,7 +9,7 @@ vi.mock('@apollo/client', () => ({
 }))
 
 import { useQuery, useMutation } from '@apollo/client'
-import { useRanking } from '../../src/hooks/useRanking'
+import { useRanking } from '@/hooks/useRanking'
 
 const mockRankingItems = [
   { id: 'perf-1', value: 120, rank: 1, user: { id: 'user-1', name: 'Alice', avatarUrl: null } },

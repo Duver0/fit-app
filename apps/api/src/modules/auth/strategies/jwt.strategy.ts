@@ -7,7 +7,7 @@ import { AuthService } from '../auth.service'
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
-    private config: ConfigService,
+    config: ConfigService,
     private authService: AuthService,
   ) {
     super({

@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest'
-import { useThemeStore } from '../../src/stores/themeStore'
+import { useThemeStore } from '@/stores/themeStore'
 
 describe('themeStore', () => {
   beforeEach(() => {

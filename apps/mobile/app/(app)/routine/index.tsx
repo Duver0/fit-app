@@ -3,13 +3,13 @@ import { View, Text, ScrollView, RefreshControl, TouchableOpacity } from 'react-
 import { router } from 'expo-router'
 import { useQuery } from '@apollo/client'
 import { Ionicons } from '@expo/vector-icons'
-import { useTheme } from '../../../src/theme/ThemeProvider'
-import { MY_ROUTINE_DAYS_QUERY } from '../../../src/lib/graphql'
-import ScreenHeader from '../../../src/components/ui/ScreenHeader'
-import { Skeleton } from '../../../src/components/ui/Skeleton'
-import { ErrorState } from '../../../src/components/ui/ErrorState'
-import { AvatarStack } from '../../../src/components/ui/AvatarStack'
-import { DAY_NAMES, DayOfWeek, getTodayDayOfWeek } from '../../../src/utils/dayHelpers'
+import { useTheme } from '@/theme/ThemeProvider'
+import { MY_ROUTINE_DAYS_QUERY } from '@/graphql'
+import ScreenHeader from '@/components/ui/ScreenHeader'
+import { Skeleton } from '@/components/ui/Skeleton'
+import { ErrorState } from '@/components/ui/ErrorState'
+import { AvatarStack } from '@/components/ui/AvatarStack'
+import { DAY_NAMES, DayOfWeek, getTodayDayOfWeek } from '@/utils/dayHelpers'
 
 interface RoutineExercise {
   id: string

@@ -1,8 +1,8 @@
 import { View, Text, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { useTheme } from '../../theme/ThemeProvider'
-import { useSmartBack } from '../../hooks/useSmartBack'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useSmartBack } from '@/hooks/useSmartBack'
 
 interface ScreenHeaderProps {
   title: string

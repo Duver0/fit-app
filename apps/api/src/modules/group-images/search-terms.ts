@@ -62,20 +62,11 @@ export const DEFAULT_SEARCH_TERMS: SearchTermsConfig = {
   ],
 }
 
-// Tema especial para grupos de estilo griego/mitológico
-export const GREEK_THEME_TERMS: string[] = [
-  'greek statue gym',
-  'hercules physique',
-  'atlas bodybuilding',
-  'zeus god fitness',
-  'olympia bodybuilder',
-]
-
 /**
  * Retorna los términos de búsqueda para una categoría.
  * Si la categoría no existe, usa 'Default'.
  */
 export function getSearchTerms(category: string, config?: SearchTermsConfig): string[] {
   const terms = config || DEFAULT_SEARCH_TERMS
-  return terms[category] || terms['Default'] || terms['Default']
+  return terms[category] || terms['Default']
 }

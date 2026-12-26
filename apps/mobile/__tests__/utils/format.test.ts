@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { formatNumber, parseDecimal, toInputValue } from '../../src/utils/format'
+import { formatNumber, parseDecimal, toInputValue } from '@/utils/format'
 
 describe('format', () => {
   it('lee decimales con coma y con punto', () => {

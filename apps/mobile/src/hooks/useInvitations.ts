@@ -3,7 +3,7 @@ import {
   MY_INVITATIONS_QUERY,
   ACCEPT_INVITATION_MUTATION,
   DECLINE_INVITATION_MUTATION,
-} from '../lib/graphql'
+} from '@/graphql'
 
 export function useInvitations() {
   const { data, loading, error, refetch } = useQuery(MY_INVITATIONS_QUERY, {

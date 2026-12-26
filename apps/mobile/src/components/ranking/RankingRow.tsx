@@ -1,17 +1,10 @@
 import { View, Text, TouchableOpacity, ViewStyle } from 'react-native'
-import { useTheme } from '../../theme/ThemeProvider'
+import { useTheme } from '@/theme/ThemeProvider'
 import { Ionicons } from '@expo/vector-icons'
-import { formatNumber } from '../../utils/format'
-import { getImageUrl } from '../../lib/api'
-import ImageWithFallback from '../ui/ImageWithFallback'
-
-const UNIT_LABELS: Record<string, string> = {
-  KG: 'kg',
-  REPS: 'reps',
-  MIN: 'min',
-  SEC: 'seg',
-  M: 'm',
-}
+import { formatNumber } from '@/utils/format'
+import { getImageUrl } from '@/lib/api'
+import ImageWithFallback from '@/components/ui/ImageWithFallback'
+import { UNIT_LABELS } from '@/constants/units'
 
 interface RankingRowProps {
   rank: number

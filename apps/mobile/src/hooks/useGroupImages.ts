@@ -1,5 +1,5 @@
 import { useLazyQuery } from '@apollo/client'
-import { GROUP_IMAGES_QUERY, SEARCH_GROUP_AVATAR_QUERY } from '../lib/graphql'
+import { GROUP_IMAGES_QUERY, SEARCH_STOCK_IMAGES_QUERY } from '@/graphql'
 
 export interface GroupImage {
   id: string
@@ -18,7 +18,7 @@ export interface GroupImage {
  */
 export function useGroupImages() {
   const [fetchImages, { data, loading, error }] = useLazyQuery(GROUP_IMAGES_QUERY)
-  const [searchImagesQuery, { loading: searchLoading }] = useLazyQuery(SEARCH_GROUP_AVATAR_QUERY)
+  const [searchImagesQuery, { loading: searchLoading }] = useLazyQuery(SEARCH_STOCK_IMAGES_QUERY)
 
   const getImagesForCategory = async (category: string, limit = 4): Promise<GroupImage[]> => {
     const result = await fetchImages({ variables: { category, limit } })

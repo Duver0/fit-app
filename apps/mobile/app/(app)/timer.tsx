@@ -8,11 +8,11 @@ import {
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
-import { useTheme } from '../../src/theme/ThemeProvider'
-import { useTimerStore, RestMode } from '../../src/stores/timerStore'
-import { useCoreTimer, TimerConfig, segmentLabel, allowedRestModes, normalizeRestMode } from '../../src/hooks/useCoreTimer'
-import ConfirmModal from '../../src/components/ui/ConfirmModal'
-import { showSuccessToast, showErrorToast } from '../../src/lib/toast'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useTimerStore, RestMode } from '@/stores/timerStore'
+import { useCoreTimer, TimerConfig, segmentLabel, allowedRestModes, normalizeRestMode } from '@/hooks/useCoreTimer'
+import ConfirmModal from '@/components/ui/ConfirmModal'
+import { showSuccessToast, showErrorToast } from '@/lib/toast'
 
 // ---------------------------------------------------------------------------
 // Helpers de formato

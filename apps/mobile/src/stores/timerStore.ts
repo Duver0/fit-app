@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import { persist, createJSONStorage } from 'zustand/middleware'
 import AsyncStorage from '@react-native-async-storage/async-storage'
-import type { RestMode } from '../hooks/useCoreTimer'
+import type { RestMode } from '@/hooks/useCoreTimer'
 
 export type { RestMode }
 

@@ -1,10 +1,10 @@
 import { useRef, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
-import { useTheme } from '../../src/theme/ThemeProvider'
-import { useAuth } from '../../src/hooks/useAuth'
-import { Input } from '../../src/components/ui/Input'
-import { authErrorMessage } from '../../src/lib/authErrors'
+import { useTheme } from '@/theme/ThemeProvider'
+import { useAuth } from '@/hooks/useAuth'
+import { Input } from '@/components/ui/Input'
+import { authErrorMessage } from '@/lib/authErrors'
 
 export default function LoginScreen() {
   const { colors } = useTheme()
