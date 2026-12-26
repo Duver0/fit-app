@@ -59,7 +59,8 @@ export class PerformanceService {
     if (existing) {
       record = await this.prisma.performanceRecord.update({
         where: { id: existing.id },
-        data: scalarFields,
+        // Una marca nueva reemplaza a la anulada: sin esto quedaría oculta del ranking.
+        data: { ...scalarFields, deletedAt: null, deletedByDisputeId: null, disputeResult: null },
       })
     } else {
       record = await this.prisma.performanceRecord.create({

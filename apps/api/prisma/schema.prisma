@@ -187,7 +187,7 @@ model PerformanceRecord {
   @@index([deletedAt])
   // Optimiza el ranking por ejercicio (orderBy value DESC) evitando
   // seq scan en getTop3 / getRanking.
-  @@index([exerciseId, value])
+  @@index([exerciseId, value], map: "PerformanceRecord_exerciseId_value_idx")
   @@map("performance_records")
 }
 

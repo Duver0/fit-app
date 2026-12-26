@@ -1,11 +1,10 @@
-import { useState, useEffect } from 'react'
+import { useState } from 'react'
 import { View, Text, FlatList, TouchableOpacity, ActivityIndicator, RefreshControl, Image, Modal, TextInput, KeyboardAvoidingView, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation } from '@apollo/client'
 import { useTheme } from '../../../../../src/theme/ThemeProvider'
 import { GROUP_QUERY, CREATE_EXERCISE_MUTATION, EXERCISES_QUERY, CREATE_EXERCISE_CATEGORY_MUTATION } from '../../../../../src/lib/graphql'
-import { prefetchExerciseData } from '../../../../../src/lib/exerciseCache'
 import { getImageUrl } from '../../../../../src/lib/api'
 import { showSuccessToast, showErrorToast } from '../../../../../src/lib/toast'
 import ScreenHeader from '../../../../../src/components/ui/ScreenHeader'
@@ -34,12 +33,6 @@ export default function CategoryExercisesScreen() {
   const category = groupData?.group?.categories?.find((c: any) => c.id === categoryId)
   const exercises: any[] = groupData?.group?.exercises || []
   const categoryExercises = exercises.filter((e: any) => e.categoryId === categoryId)
-
-  // Precarga ranking + mi performance de los ejercicios de la categoría para
-  // que al tocar uno se muestre al instante (sin skeleton ni cold start).
-  useEffect(() => {
-    prefetchExerciseData(categoryExercises, groupId)
-  }, [categoryExercises])
 
   const handleCreateExercise = async () => {
     if (!exerciseName.trim()) return

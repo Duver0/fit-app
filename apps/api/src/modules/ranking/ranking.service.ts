@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
 
+// Marcas que compiten en el ranking. Se excluyen las anuladas por una disputa y
+// las de valor 0, que se crean solas al agregar un ejercicio a la rutina.
+const RANKED = { deletedAt: null, value: { gt: 0 } }
+
 @Injectable()
 export class RankingService {
   constructor(private prisma: PrismaService) {}
@@ -12,13 +16,13 @@ export class RankingService {
 
     const [items, totalCount] = await Promise.all([
       this.prisma.performanceRecord.findMany({
-        where: { exerciseId },
+        where: { exerciseId, ...RANKED },
         orderBy: { value: 'desc' },
         skip,
         take: limit,
         include: { user: true },
       }),
-      this.prisma.performanceRecord.count({ where: { exerciseId } }),
+      this.prisma.performanceRecord.count({ where: { exerciseId, ...RANKED } }),
     ])
 
     const ranked = items.map((record, index) => ({
@@ -45,7 +49,7 @@ export class RankingService {
 
     const exerciseIds = exercises.map((e) => e.id)
     const records = await this.prisma.performanceRecord.findMany({
-      where: { exerciseId: { in: exerciseIds } },
+      where: { exerciseId: { in: exerciseIds }, ...RANKED },
       orderBy: { value: 'desc' },
       include: { user: true },
     })

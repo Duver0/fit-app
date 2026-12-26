@@ -136,11 +136,14 @@ describe('RankingService', () => {
 
       await service.getRanking('exercise-1', 2, 10)
       expect(prisma.performanceRecord.findMany).toHaveBeenCalledWith({
-        where: { exerciseId: 'exercise-1' },
+        where: { exerciseId: 'exercise-1', deletedAt: null, value: { gt: 0 } },
         orderBy: { value: 'desc' },
         skip: 10,
         take: 10,
         include: { user: true },
+      })
+      expect(prisma.performanceRecord.count).toHaveBeenCalledWith({
+        where: { exerciseId: 'exercise-1', deletedAt: null, value: { gt: 0 } },
       })
     })
   })
@@ -192,7 +195,7 @@ describe('RankingService', () => {
 
       expect(prisma.performanceRecord.findMany).toHaveBeenCalledTimes(1)
       expect(prisma.performanceRecord.findMany).toHaveBeenCalledWith({
-        where: { exerciseId: { in: ['exercise-1', 'exercise-2'] } },
+        where: { exerciseId: { in: ['exercise-1', 'exercise-2'] }, deletedAt: null, value: { gt: 0 } },
         orderBy: { value: 'desc' },
         include: { user: true },
       })
@@ -213,7 +216,7 @@ describe('RankingService', () => {
       expect(result[0].top[2].value).toBe(90)
 
       expect(prisma.performanceRecord.findMany).toHaveBeenCalledWith({
-        where: { exerciseId: { in: ['exercise-1'] } },
+        where: { exerciseId: { in: ['exercise-1'] }, deletedAt: null, value: { gt: 0 } },
         orderBy: { value: 'desc' },
         include: { user: true },
       })
