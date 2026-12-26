@@ -71,7 +71,7 @@ const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
       lastNetworkToastAt = now
       useUIStore.getState().addToast({
         message:
-          'Error de conexión. Revisá tu internet e intentá de nuevo.',
+          'Error de conexión. Revisa tu internet e intenta de nuevo.',
         type: 'error',
       })
     }

@@ -77,8 +77,11 @@ export default function GroupDashboardScreen() {
     [exercises],
   )
 
-  // Card dimensions: 2 columns with gap
-  const cardSize = (screenWidth - 16 * 2 - CATEGORY_CARD_GAP) / 2
+  // Columnas según el ancho real de la lista (en computador, la barra de
+  // desplazamiento resta ancho y antes la segunda tarjeta caía a otra fila).
+  const [listWidth, setListWidth] = useState(screenWidth)
+  const columns = listWidth >= 1000 ? 4 : listWidth >= 650 ? 3 : 2
+  const cardSize = Math.floor((listWidth - 16 * 2 - CATEGORY_CARD_GAP * (columns - 1)) / columns)
 
   // Available content width inside the card (padding 12 + border 2 each side)
   const cardContentWidth = cardSize - 12 * 2 - 2 * 2
@@ -122,7 +125,7 @@ export default function GroupDashboardScreen() {
     setShowMenu(false)
     Alert.alert(
       'Eliminar grupo',
-      '¿Estás seguro de que querés eliminar este grupo? Esta acción no se puede deshacer. Se eliminarán todos los ejercicios y marcas asociadas.',
+      '¿Estás seguro de que quieres eliminar este grupo? Esta acción no se puede deshacer. Se eliminarán todos los ejercicios y marcas asociadas.',
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -263,7 +266,7 @@ export default function GroupDashboardScreen() {
           source={{ uri: getImageUrl(ex.imageUrl) }}
           style={{ width: size, height: size, borderRadius: 6 }}
           resizeMode="cover"
-          fallback={<Text style={{ fontSize: size * 0.45, fontWeight: '700', color: colors.primary }}>{initials}</Text>}
+          fallback={<Text style={{ fontSize: size * 0.45, fontWeight: '700', color: colors.primaryText }}>{initials}</Text>}
         />
       </View>
     )
@@ -316,8 +319,9 @@ export default function GroupDashboardScreen() {
             numberOfLines={1}
             style={{
               color: colors.text,
-              fontSize: 13,
-              fontWeight: '700',
+              fontSize: 15,
+              fontWeight: '600',
+              flexShrink: 1,
             }}
           >
             {cat.name}
@@ -327,7 +331,7 @@ export default function GroupDashboardScreen() {
             borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2,
             marginLeft: 6,
           }}>
-            <Text style={{ color: colors.primary, fontSize: 11, fontWeight: '700' }}>
+            <Text style={{ color: colors.primaryText, fontSize: 13, fontWeight: '600' }}>
               {catExercises.length}
             </Text>
           </View>
@@ -361,7 +365,7 @@ export default function GroupDashboardScreen() {
           style={{ width: 48, height: 48, borderRadius: 12 }}
           resizeMode="cover"
           fallback={
-            <Text style={{ fontSize: 20, color: colors.primary, fontWeight: '700' }}>
+            <Text style={{ fontSize: 20, color: colors.primaryText, fontWeight: '700' }}>
               {item.name.charAt(0).toUpperCase()}
             </Text>
           }
@@ -385,7 +389,7 @@ export default function GroupDashboardScreen() {
         title={group?.name || 'Ejercicios'}
         fallbackHref={'/(app)/groups'}
         rightAction={
-          <TouchableOpacity onPress={() => setShowMenu(!showMenu)} style={{ padding: 4 }}>
+          <TouchableOpacity onPress={() => setShowMenu(!showMenu)} accessibilityRole="button" accessibilityLabel="Opciones del grupo" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={24} color={colors.text} />
           </TouchableOpacity>
         }
@@ -396,7 +400,7 @@ export default function GroupDashboardScreen() {
         <Pressable style={{ flex: 1 }} onPress={() => setShowMenu(false)}>
           <View style={{ flex: 1 }}>
             <View style={{
-              position: 'absolute', top: 100, right: 16, backgroundColor: colors.surface,
+              position: 'absolute', top: 56, right: 16, backgroundColor: colors.surface,
               borderRadius: 12, borderWidth: 1, borderColor: colors.border, minWidth: 200,
               shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.2, shadowRadius: 8, elevation: 8,
             }}>
@@ -418,8 +422,8 @@ export default function GroupDashboardScreen() {
               </TouchableOpacity>
               {isOwner && (
                 <TouchableOpacity onPress={handleDeleteGroup} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
-                  <Ionicons name="trash-outline" size={18} color={colors.error} />
-                  <Text style={{ color: colors.error, fontSize: 14 }}>Eliminar grupo</Text>
+                  <Ionicons name="trash-outline" size={18} color={colors.errorText} />
+                  <Text style={{ color: colors.errorText, fontSize: 14 }}>Eliminar grupo</Text>
                 </TouchableOpacity>
               )}
             </View>
@@ -431,18 +435,18 @@ export default function GroupDashboardScreen() {
         data={uncategorizedExercises}
         keyExtractor={(item: any) => item.id}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={refetch} tintColor={colors.primary} />}
-        contentContainerStyle={{ paddingBottom: 120 }}
+        contentContainerStyle={{ paddingBottom: 32 }}
         ListHeaderComponent={
           <View>
             {/* Group header */}
-            <View style={{ alignItems: 'center', paddingTop: 16, paddingBottom: 8 }}>
+            <View style={{ alignItems: 'center', paddingTop: 4, paddingBottom: 8 }}>
               <ImageWithFallback
                 source={{ uri: getImageUrl(group?.avatarUrl) }}
-                style={{ width: 80, height: 80, borderRadius: 40, marginBottom: 8 }}
+                style={{ width: 72, height: 72, borderRadius: 36, marginBottom: 8 }}
                 resizeMode="cover"
                 fallback={
-                  <View style={{ width: 80, height: 80, borderRadius: 40, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
-                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.text }}>
+                  <View style={{ width: 72, height: 72, borderRadius: 36, backgroundColor: colors.primary, justifyContent: 'center', alignItems: 'center', marginBottom: 8 }}>
+                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.onColor }}>
                       {group?.name?.charAt(0)?.toUpperCase() || '?'}
                     </Text>
                   </View>
@@ -455,88 +459,79 @@ export default function GroupDashboardScreen() {
               ) : null}
             </View>
 
-            {/* Create exercise button */}
-            <View style={{ paddingHorizontal: 16, paddingBottom: 12 }}>
+            {/* Acciones del grupo */}
+            <View style={{ flexDirection: 'row', gap: 10, paddingHorizontal: 16, paddingTop: 4, paddingBottom: 20 }}>
               <TouchableOpacity
-                onPress={() => setShowCreateModal(true)}
+                onPress={() => router.push(`/(app)/groups/${groupId}/members`)}
+                accessibilityRole="button"
                 style={{
-                  backgroundColor: colors.surface, borderRadius: 16, padding: 16, borderWidth: 1,
-                  borderColor: colors.border, borderStyle: 'dashed', alignItems: 'center',
+                  flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
                 }}
               >
-                <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 15 }}>
-                  + Crear ejercicio
+                <Ionicons name="people-outline" size={20} color={colors.text} />
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>
+                  Integrantes{group?.memberCount ? ` (${group.memberCount})` : ''}
                 </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={() => setShowInviteModal(true)}
+                accessibilityRole="button"
+                style={{
+                  flex: 1, minHeight: 48, borderRadius: 24, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+                  backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border,
+                }}
+              >
+                <Ionicons name="person-add-outline" size={18} color={colors.text} />
+                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 15 }}>Invitar</Text>
+              </TouchableOpacity>
+            </View>
+
+            {/* Ejercicios */}
+            <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, marginBottom: 10 }}>
+              <Text style={{ color: colors.text, fontSize: 18, fontWeight: '600' }}>
+                Ejercicios ({exercises.length})
+              </Text>
+              <TouchableOpacity
+                onPress={() => setShowCreateModal(true)}
+                accessibilityRole="button"
+                accessibilityLabel="Crear ejercicio"
+                style={{ minHeight: 44, borderRadius: 24, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', gap: 4, backgroundColor: colors.primary }}
+              >
+                <Ionicons name="add" size={20} color={colors.onColor} />
+                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 15 }}>Crear</Text>
               </TouchableOpacity>
             </View>
 
             {/* Categories grid */}
             {categories.length > 0 && (
-              <View style={{ paddingHorizontal: 16, paddingBottom: 8 }}>
+              <View
+                onLayout={(e) => setListWidth(e.nativeEvent.layout.width)}
+                style={{ paddingHorizontal: 16, paddingBottom: 8 }}
+              >
                 <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: CATEGORY_CARD_GAP }}>
                   {categories.map((cat: any, i: number) => renderCategoryCard(cat, i))}
                 </View>
               </View>
             )}
 
-            {/* Section label */}
-            <View style={{ flexDirection: 'row', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 8 }}>
-              <Ionicons name="folder-open-outline" size={16} color={colors.textSecondary} style={{ marginRight: 8 }} />
-              <Text style={{ color: colors.textSecondary, fontSize: 14, fontWeight: '600', textTransform: 'uppercase', letterSpacing: 0.5, flex: 1 }}>
-                Sin categoría
+            {/* Solo si hay ejercicios sueltos además de las categorías */}
+            {uncategorizedExercises.length > 0 && categories.length > 0 && (
+              <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600', paddingHorizontal: 16, paddingTop: 12, paddingBottom: 8 }}>
+                Sin categoría ({uncategorizedExercises.length})
               </Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 12 }}>
-                {uncategorizedExercises.length}
-              </Text>
-            </View>
+            )}
           </View>
         }
         ListEmptyComponent={
-          <View style={{ padding: 16 }}>
-            <View style={{ backgroundColor: colors.surface, borderRadius: 16, padding: 24, alignItems: 'center', borderWidth: 1, borderColor: colors.border }}>
-              <Ionicons name="document-text-outline" size={40} color={colors.textSecondary} />
-              <Text style={{ color: colors.textSecondary, textAlign: 'center', marginTop: 12, marginBottom: 4 }}>
-                {exercises.length === 0
-                  ? 'No hay ejercicios en este grupo aún'
-                  : 'No hay ejercicios sin categoría'}
-              </Text>
-              <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 13 }}>
-                {exercises.length === 0
-                  ? 'Creá el primer ejercicio para empezar a competir'
-                  : 'Arrastrá ejercicios a una categoría o creá nuevos con categoría'}
-              </Text>
-            </View>
-          </View>
+          !loading && exercises.length === 0 ? (
+            <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 15, paddingHorizontal: 32, paddingTop: 16 }}>
+              Aún no hay ejercicios. Crea el primero para empezar a competir.
+            </Text>
+          ) : null
         }
         renderItem={renderExerciseItem}
       />
-
-      {/* Floating action buttons */}
-      <View style={{ position: 'absolute', bottom: 24, left: 24, right: 24, flexDirection: 'row', gap: 12 }}>
-        <TouchableOpacity
-          onPress={() => router.push(`/(app)/groups/${groupId}/members`)}
-          style={{
-            flex: 1, backgroundColor: colors.surface, borderRadius: 28, paddingVertical: 16,
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-            borderWidth: 1, borderColor: colors.border,
-            shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8,
-          }}
-        >
-          <Ionicons name="people-outline" size={20} color={colors.text} />
-          <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Integrantes</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          onPress={() => setShowInviteModal(true)}
-          style={{
-            flex: 1, backgroundColor: colors.primary, borderRadius: 28, paddingVertical: 16,
-            flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-            shadowColor: '#000', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.3, shadowRadius: 8, elevation: 8,
-          }}
-        >
-          <Text style={{ color: colors.text, fontSize: 20, fontWeight: '300' }}>+</Text>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>Invitar</Text>
-        </TouchableOpacity>
-      </View>
 
       {/* Invite modal */}
       <Modal visible={showInviteModal} transparent animationType="slide">
@@ -545,13 +540,13 @@ export default function GroupDashboardScreen() {
             <View style={{ backgroundColor: colors.surface, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24 }}>
               <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 4 }}>Invitar al grupo</Text>
               <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 16 }}>
-                Ingresá el correo, teléfono o nombre completo de la persona
+                Ingresa el correo, teléfono o nombre completo de la persona
               </Text>
 
               {selectedUser ? (
                 <View style={{ backgroundColor: colors.background, borderRadius: 12, padding: 14, marginBottom: 16, borderWidth: 1, borderColor: colors.primary, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
                   <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                    <Text style={{ fontWeight: 'bold', color: colors.text }}>{selectedUser.name.charAt(0)}</Text>
+                    <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{selectedUser.name.charAt(0)}</Text>
                   </View>
                   <View style={{ flex: 1 }}>
                     <Text style={{ color: colors.text, fontWeight: '600' }}>{selectedUser.name}</Text>
@@ -578,20 +573,20 @@ export default function GroupDashboardScreen() {
                   {searchResults.map((u: any) => (
                     <TouchableOpacity key={u.id} onPress={() => setSelectedUser(u)} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, padding: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
                       <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                        <Text style={{ fontWeight: 'bold', color: colors.text }}>{u.name.charAt(0)}</Text>
+                        <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{u.name.charAt(0)}</Text>
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={{ color: colors.text, fontWeight: '500' }}>{u.name}</Text>
                         <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{u.email}</Text>
                       </View>
-                      <Ionicons name="add-circle" size={22} color={colors.primary} />
+                      <Ionicons name="add-circle" size={22} color={colors.primaryText} />
                     </TouchableOpacity>
                   ))}
                 </View>
               )}
 
               <TouchableOpacity onPress={handleInvite} disabled={(!inviteIdentifier.trim() && !selectedUser) || inviting} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: ((!inviteIdentifier.trim() && !selectedUser) || inviting) ? 0.6 : 1 }}>
-                <Text style={{ color: colors.text, fontWeight: '600' }}>{inviting ? 'Enviando…' : 'Enviar invitación'}</Text>
+                <Text style={{ color: colors.onColor, fontWeight: '600' }}>{inviting ? 'Enviando…' : 'Enviar invitación'}</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => { setShowInviteModal(false); setInviteIdentifier('') }} style={{ padding: 12, alignItems: 'center' }}>
                 <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
@@ -624,7 +619,7 @@ export default function GroupDashboardScreen() {
               borderWidth: 1, borderColor: !exerciseCategoryId ? colors.primary : colors.border,
             }}
           >
-            <Text style={{ color: !exerciseCategoryId ? colors.text : colors.textSecondary, fontWeight: !exerciseCategoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
+            <Text style={{ color: !exerciseCategoryId ? colors.onColor : colors.textSecondary, fontWeight: !exerciseCategoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
           </TouchableOpacity>
           {categories.map((cat: any) => (
             <TouchableOpacity
@@ -636,7 +631,7 @@ export default function GroupDashboardScreen() {
                 borderWidth: 1, borderColor: exerciseCategoryId === cat.id ? colors.primary : colors.border,
               }}
             >
-              <Text style={{ color: exerciseCategoryId === cat.id ? colors.text : colors.textSecondary, fontWeight: exerciseCategoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
+              <Text style={{ color: exerciseCategoryId === cat.id ? colors.onColor : colors.textSecondary, fontWeight: exerciseCategoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
             </TouchableOpacity>
           ))}
           {!showInlineCatCreate && (
@@ -649,8 +644,8 @@ export default function GroupDashboardScreen() {
                 flexDirection: 'row', alignItems: 'center', gap: 4,
               }}
             >
-              <Ionicons name="add" size={16} color={colors.primary} />
-              <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>Nueva</Text>
+              <Ionicons name="add" size={16} color={colors.primaryText} />
+              <Text style={{ color: colors.primaryText, fontWeight: '600', fontSize: 13 }}>Nueva</Text>
             </TouchableOpacity>
           )}
         </View>
@@ -679,7 +674,7 @@ export default function GroupDashboardScreen() {
                 disabled={!catName.trim()}
                 style={{ flex: 1, backgroundColor: colors.primary, borderRadius: 8, padding: 10, alignItems: 'center', opacity: !catName.trim() ? 0.6 : 1 }}
               >
-                <Text style={{ color: colors.text, fontWeight: '600', fontSize: 14 }}>Crear</Text>
+                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 14 }}>Crear</Text>
               </TouchableOpacity>
               <TouchableOpacity onPress={() => { setShowInlineCatCreate(false); setCatName('') }} style={{ padding: 10, alignItems: 'center' }}>
                 <Text style={{ color: colors.textSecondary, fontSize: 14 }}>Cancelar</Text>
@@ -700,7 +695,7 @@ export default function GroupDashboardScreen() {
                 borderWidth: 1, borderColor: exerciseUnit === unit ? colors.primary : colors.border,
               }}
             >
-              <Text style={{ color: exerciseUnit === unit ? colors.text : colors.textSecondary, fontWeight: exerciseUnit === unit ? '600' : '400' }}>
+              <Text style={{ color: exerciseUnit === unit ? colors.onColor : colors.textSecondary, fontWeight: exerciseUnit === unit ? '600' : '400' }}>
                 {UNIT_LABELS[unit]}
               </Text>
             </TouchableOpacity>
@@ -708,7 +703,7 @@ export default function GroupDashboardScreen() {
         </View>
 
         <TouchableOpacity onPress={handleCreateExercise} disabled={!exerciseName.trim() || creating} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: (!exerciseName.trim() || creating) ? 0.6 : 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>{creating ? 'Creando…' : 'Crear ejercicio'}</Text>
+          <Text style={{ color: colors.onColor, fontWeight: '600' }}>{creating ? 'Creando…' : 'Crear ejercicio'}</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { setShowCreateModal(false); setExerciseName(''); setExerciseUnit('KG'); setExerciseCategoryId(null); setShowInlineCatCreate(false); setCatName('') }} style={{ padding: 12, alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
@@ -728,7 +723,7 @@ export default function GroupDashboardScreen() {
               style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
             />
             <TouchableOpacity onPress={handleSaveEdit} disabled={updating || !editName.trim()} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: (updating || !editName.trim()) ? 0.6 : 1 }}>
-              <Text style={{ color: colors.text, fontWeight: '600' }}>{updating ? 'Guardando…' : 'Guardar cambios'}</Text>
+              <Text style={{ color: colors.onColor, fontWeight: '600' }}>{updating ? 'Guardando…' : 'Guardar cambios'}</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => setShowEditModal(false)} style={{ padding: 12, alignItems: 'center' }}>
               <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
@@ -745,26 +740,26 @@ export default function GroupDashboardScreen() {
               <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
                 <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text }}>Categorías</Text>
                 <TouchableOpacity onPress={() => { setShowCatModal(false); setTimeout(() => setShowCatCreateModal(true), 300) }}>
-                  <Ionicons name="add-circle" size={28} color={colors.primary} />
+                  <Ionicons name="add-circle" size={28} color={colors.primaryText} />
                 </TouchableOpacity>
               </View>
 
               {categories.length === 0 ? (
                 <View style={{ padding: 24, alignItems: 'center' }}>
                   <Text style={{ color: colors.textSecondary, textAlign: 'center', marginBottom: 8 }}>No hay categorías aún</Text>
-                  <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 13 }}>Creá categorías como "Pecho", "Espalda", "Piernas" para organizar los ejercicios</Text>
+                  <Text style={{ color: colors.textSecondary, textAlign: 'center', fontSize: 13 }}>Crea categorías como "Pecho", "Espalda", "Piernas" para organizar los ejercicios</Text>
                 </View>
               ) : (
                 categories.map((cat: any) => {
                   const catExCount = exercises.filter((e: any) => e.categoryId === cat.id).length
                   return (
                     <View key={cat.id} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 12, borderBottomWidth: 1, borderBottomColor: colors.border }}>
-                      <Ionicons name="folder" size={20} color={colors.primary} style={{ marginRight: 12 }} />
+                      <Ionicons name="folder" size={20} color={colors.primaryText} style={{ marginRight: 12 }} />
                       <Text style={{ flex: 1, color: colors.text, fontSize: 15 }}>{cat.name}</Text>
                       <Text style={{ color: colors.textSecondary, fontSize: 12, marginRight: 12 }}>{catExCount} ej.</Text>
                       {isOwner && (
                         <TouchableOpacity onPress={() => handleDeleteCategory(cat.id, cat.name)} style={{ padding: 4 }}>
-                          <Ionicons name="trash-outline" size={20} color={colors.error} />
+                          <Ionicons name="trash-outline" size={20} color={colors.errorText} />
                         </TouchableOpacity>
                       )}
                     </View>
@@ -791,7 +786,7 @@ export default function GroupDashboardScreen() {
           style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, fontSize: 16 }}
         />
         <TouchableOpacity onPress={handleCreateCategory} disabled={!catName.trim()} style={{ backgroundColor: colors.primary, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: !catName.trim() ? 0.6 : 1 }}>
-          <Text style={{ color: colors.text, fontWeight: '600' }}>Crear categoría</Text>
+          <Text style={{ color: colors.onColor, fontWeight: '600' }}>Crear categoría</Text>
         </TouchableOpacity>
         <TouchableOpacity onPress={() => { setShowCatCreateModal(false); setCatName('') }} style={{ padding: 12, alignItems: 'center' }}>
           <Text style={{ color: colors.textSecondary }}>Cancelar</Text>

@@ -1,4 +1,4 @@
-import { View, Text, TouchableOpacity, StyleSheet, Animated } from 'react-native'
+import { View, Text, TextInput, TouchableOpacity, StyleSheet, Animated } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useRef, useEffect } from 'react'
 import { useTheme } from '../../theme/ThemeProvider'
@@ -21,7 +21,7 @@ interface NumberSpinnerProps {
 }
 
 /**
- * A playful stepper for numeric input: big bold number in the middle,
+ * A playful stepper for numeric input: big bold number in the middle (tap it to type),
  * round -/+ controls on the sides. Feels like a game, not a form.
  */
 export function NumberSpinner({
@@ -38,7 +38,7 @@ export function NumberSpinner({
 
   const parsed = value === '' ? NaN : parseFloat(value)
   const isNumber = !isNaN(parsed)
-  const displayValue = !isNumber ? '0' : parsed.toFixed(decimals)
+  const displayValue = !isNumber ? '' : parsed.toFixed(decimals)
 
   // Quick pop animation when the value changes (gamified feel)
   const scale = useRef(new Animated.Value(1)).current
@@ -75,7 +75,7 @@ export function NumberSpinner({
           { backgroundColor: colors.background, borderColor: colors.border },
         ]}
       >
-        <Ionicons name="remove" size={24} color={colors.primary} />
+        <Ionicons name="remove" size={24} color={colors.primaryText} />
       </TouchableOpacity>
 
       <Animated.View
@@ -88,14 +88,25 @@ export function NumberSpinner({
           },
         ]}
       >
-        <Text
-          style={[styles.valueText, { color: colors.text }]}
-          numberOfLines={1}
-          adjustsFontSizeToFit
-          minimumFontScale={0.5}
-        >
-          {displayValue}
-        </Text>
+        <TextInput
+          value={displayValue}
+          onChangeText={(text) => {
+            const digits = text.replace(/\D/g, '')
+            if (digits === '') onChange('')
+            else setFromNumber(parseInt(digits, 10))
+          }}
+          placeholder="0"
+          placeholderTextColor={colors.textSecondary}
+          keyboardType="number-pad"
+          selectTextOnFocus
+          maxLength={4}
+          accessibilityLabel={accessibilityLabel}
+          style={[
+            styles.valueText,
+            // @ts-ignore — outlineStyle soportado por RN Web
+            { color: colors.text, outlineStyle: 'none', width: Math.max(displayValue.length, 1) * 24 + 2 },
+          ]}
+        />
         {unit ? (
           <Text style={[styles.unitText, { color: colors.textSecondary }]}>
             {unit}
@@ -113,7 +124,7 @@ export function NumberSpinner({
           { backgroundColor: colors.background, borderColor: colors.border },
         ]}
       >
-        <Ionicons name="add" size={24} color={colors.primary} />
+        <Ionicons name="add" size={24} color={colors.primaryText} />
       </TouchableOpacity>
     </View>
   )
@@ -150,6 +161,8 @@ const styles = StyleSheet.create({
     fontSize: 34,
     fontWeight: '800',
     fontVariant: ['tabular-nums'],
+    textAlign: 'center',
+    padding: 0,
   },
   unitText: {
     fontSize: 16,

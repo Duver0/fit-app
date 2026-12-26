@@ -1,4 +1,5 @@
 import { View, Text, TouchableOpacity, Modal, StyleSheet } from 'react-native'
+import { useTheme } from '../../theme/ThemeProvider'
 
 interface ConfirmModalProps {
   visible: boolean
@@ -21,29 +22,30 @@ export default function ConfirmModal({
   onConfirm,
   onCancel,
 }: ConfirmModalProps) {
+  const { colors } = useTheme()
+
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onCancel}>
       <View style={styles.overlay}>
-        <View style={styles.dialog}>
-          <Text style={styles.title}>{title}</Text>
-          <Text style={styles.message}>{message}</Text>
+        <View style={[styles.dialog, { backgroundColor: colors.surface }]}>
+          <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
+          <Text style={[styles.message, { color: colors.textSecondary }]}>{message}</Text>
 
           <View style={styles.buttons}>
             <TouchableOpacity
               onPress={onCancel}
-              style={[styles.btn, styles.btnCancel]}
+              accessibilityRole="button"
+              style={[styles.btn, { backgroundColor: colors.background, borderWidth: 1, borderColor: colors.border }]}
             >
-              <Text style={styles.btnCancelText}>{cancelLabel}</Text>
+              <Text style={[styles.btnText, { color: colors.text }]}>{cancelLabel}</Text>
             </TouchableOpacity>
 
             <TouchableOpacity
               onPress={onConfirm}
-              style={[
-                styles.btn,
-                confirmDestructive ? styles.btnDestructive : styles.btnConfirm,
-              ]}
+              accessibilityRole="button"
+              style={[styles.btn, { backgroundColor: confirmDestructive ? colors.error : colors.primary }]}
             >
-              <Text style={styles.btnConfirmText}>{confirmLabel}</Text>
+              <Text style={[styles.btnText, { color: colors.onColor }]}>{confirmLabel}</Text>
             </TouchableOpacity>
           </View>
         </View>
@@ -61,7 +63,6 @@ const styles = StyleSheet.create({
     padding: 24,
   },
   dialog: {
-    backgroundColor: '#fff',
     borderRadius: 16,
     padding: 24,
     width: '100%',
@@ -76,11 +77,9 @@ const styles = StyleSheet.create({
     fontSize: 18,
     fontWeight: '700',
     marginBottom: 8,
-    color: '#1a1a1a',
   },
   message: {
     fontSize: 14,
-    color: '#666',
     lineHeight: 20,
     marginBottom: 24,
   },
@@ -90,25 +89,12 @@ const styles = StyleSheet.create({
   },
   btn: {
     flex: 1,
-    paddingVertical: 12,
+    minHeight: 48,
+    justifyContent: 'center',
     borderRadius: 12,
     alignItems: 'center',
   },
-  btnCancel: {
-    backgroundColor: '#f5f5f5',
-  },
-  btnCancelText: {
+  btnText: {
     fontWeight: '600',
-    color: '#666',
-  },
-  btnConfirm: {
-    backgroundColor: '#FF6B35',
-  },
-  btnDestructive: {
-    backgroundColor: '#E53935',
-  },
-  btnConfirmText: {
-    fontWeight: '600',
-    color: '#fff',
   },
 })

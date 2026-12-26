@@ -108,12 +108,12 @@ export default function PWAInstallButton() {
           elevation: 8,
         }}
       >
-        <Ionicons name="download-outline" size={22} color={colors.text} />
+        <Ionicons name="download-outline" size={22} color={colors.onColor} />
         <View>
-          <Text style={{ color: colors.text, fontWeight: '700', fontSize: 14 }}>
+          <Text style={{ color: colors.onColor, fontWeight: '700', fontSize: 14 }}>
             Instalar app
           </Text>
-          <Text style={{ color: colors.text, fontSize: 11, opacity: 0.8 }}>
+          <Text style={{ color: colors.onColor, fontSize: 11, opacity: 0.8 }}>
             Sin descargas ni configuraciones
           </Text>
         </View>
@@ -122,7 +122,7 @@ export default function PWAInstallButton() {
           hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           style={{ marginLeft: 4, padding: 4 }}
         >
-          <Ionicons name="close" size={18} color={colors.text} />
+          <Ionicons name="close" size={18} color={colors.onColor} />
         </TouchableOpacity>
       </TouchableOpacity>
     </View>

@@ -37,7 +37,7 @@ export default function MembersScreen() {
   const handleRemoveMember = (memberId: string, memberName: string) => {
     Alert.alert(
       'Eliminar miembro',
-      `¿Estás seguro de que querés eliminar a "${memberName}" del grupo?`,
+      `¿Estás seguro de que quieres eliminar a "${memberName}" del grupo?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -102,11 +102,11 @@ export default function MembersScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader
-        title="Miembros"
+        title="Integrantes"
         fallbackHref={`/(app)/groups/${groupId}`}
         rightAction={
-          <TouchableOpacity onPress={() => setShowInvite(true)} style={{ backgroundColor: colors.primary, borderRadius: 24, paddingHorizontal: 16, paddingVertical: 8 }}>
-            <Text style={{ color: colors.text, fontWeight: '600' }}>Invitar</Text>
+          <TouchableOpacity onPress={() => setShowInvite(true)} style={{ backgroundColor: colors.primary, borderRadius: 24, paddingHorizontal: 16, minHeight: 44, justifyContent: 'center' }}>
+            <Text style={{ color: colors.onColor, fontWeight: '600' }}>Invitar</Text>
           </TouchableOpacity>
         }
       />
@@ -125,7 +125,7 @@ export default function MembersScreen() {
               style={{ width: 40, height: 40, borderRadius: 20, marginRight: 12 }}
               fallback={
                 <View style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center', marginRight: 12 }}>
-                  <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.text }}>{item.user.name.charAt(0)}</Text>
+                  <Text style={{ fontSize: 16, fontWeight: 'bold', color: colors.onColor }}>{item.user.name.charAt(0)}</Text>
                 </View>
               }
             />
@@ -140,9 +140,11 @@ export default function MembersScreen() {
               <TouchableOpacity
                 onPress={() => handleRemoveMember(item.user.id, item.user.name)}
                 disabled={removing}
-                style={{ backgroundColor: colors.error + '20', borderRadius: 16, paddingHorizontal: 10, paddingVertical: 5 }}
+                accessibilityRole="button"
+                accessibilityLabel={`Eliminar a ${item.user.name}`}
+                style={{ paddingHorizontal: 8, minHeight: 44, justifyContent: 'center' }}
               >
-                <Text style={{ color: colors.error, fontSize: 12, fontWeight: '500' }}>Eliminar</Text>
+                <Text style={{ color: colors.errorText, fontSize: 14, fontWeight: '500' }}>Eliminar</Text>
               </TouchableOpacity>
             ) : null}
           </View>
@@ -165,7 +167,7 @@ export default function MembersScreen() {
               borderWidth: 1, borderColor: colors.border, borderLeftWidth: 3, borderLeftColor: colors.primary,
             }}>
               <Text style={{ color: colors.textSecondary, fontSize: 13, lineHeight: 18 }}>
-                Buscá por <Text style={{ fontWeight: '600', color: colors.text }}>nombre, correo o teléfono</Text>.
+                Busca por <Text style={{ fontWeight: '600', color: colors.text }}>nombre, correo o teléfono</Text>.
                 Si está registrada en la app, recibirá una invitación.
               </Text>
             </View>
@@ -180,7 +182,7 @@ export default function MembersScreen() {
                   style={{ width: 36, height: 36, borderRadius: 18 }}
                   fallback={
                     <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                      <Text style={{ fontWeight: 'bold', color: colors.text }}>{selectedUser.name.charAt(0)}</Text>
+                      <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{selectedUser.name.charAt(0)}</Text>
                     </View>
                   }
                 />
@@ -222,7 +224,7 @@ export default function MembersScreen() {
                         style={{ width: 36, height: 36, borderRadius: 18 }}
                         fallback={
                           <View style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, justifyContent: 'center', alignItems: 'center' }}>
-                            <Text style={{ fontWeight: 'bold', color: colors.text }}>{u.name.charAt(0)}</Text>
+                            <Text style={{ fontWeight: 'bold', color: colors.onColor }}>{u.name.charAt(0)}</Text>
                           </View>
                         }
                       />
@@ -230,7 +232,7 @@ export default function MembersScreen() {
                       <Text style={{ color: colors.text, fontWeight: '500' }}>{u.name}</Text>
                       <Text style={{ color: colors.textSecondary, fontSize: 12 }}>{u.email}</Text>
                     </View>
-                    <Ionicons name="add-circle" size={22} color={colors.primary} />
+                    <Ionicons name="add-circle" size={22} color={colors.primaryText} />
                   </TouchableOpacity>
                 ))}
               </View>
@@ -245,9 +247,9 @@ export default function MembersScreen() {
               }}
             >
               {inviting ? (
-                <ActivityIndicator color={colors.text} />
+                <ActivityIndicator color={colors.onColor} />
               ) : (
-                <Text style={{ color: colors.text, fontWeight: '600' }}>
+                <Text style={{ color: colors.onColor, fontWeight: '600' }}>
                   {selectedUser ? `Invitar a ${selectedUser.name}` : 'Enviar invitación'}
                 </Text>
               )}

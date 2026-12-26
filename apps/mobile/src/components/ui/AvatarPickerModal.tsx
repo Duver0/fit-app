@@ -166,7 +166,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
               }}
             >
               <Text style={{
-                color: activeTab === 'avatars' ? colors.text : colors.textSecondary,
+                color: activeTab === 'avatars' ? colors.onColor : colors.textSecondary,
                 fontWeight: '600',
                 fontSize: 14,
               }}>
@@ -185,7 +185,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
                 }}
               >
                 <Text style={{
-                  color: activeTab === 'stock' ? colors.text : colors.textSecondary,
+                  color: activeTab === 'stock' ? colors.onColor : colors.textSecondary,
                   fontWeight: '600',
                   fontSize: 14,
                 }}>
@@ -227,7 +227,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
                       }}
                     >
                       <Text style={{
-                        color: selectedStyle === style ? colors.text : colors.textSecondary,
+                        color: selectedStyle === style ? colors.onColor : colors.textSecondary,
                         fontWeight: selectedStyle === style ? '600' : '400',
                         fontSize: 13,
                       }}>
@@ -288,7 +288,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
               /* --- Stock photo tab --- */
               <View>
                 <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 12 }}>
-                  Buscá fotos de stock relacionadas con tu grupo en Unsplash, Pexels y Pixabay.
+                  Busca fotos de stock relacionadas con tu grupo en Unsplash, Pexels y Pixabay.
                 </Text>
 
                 {/* Search input */}
@@ -319,14 +319,14 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
                     }}
                   />
                   {searchLoading && (
-                    <ActivityIndicator size="small" color={colors.primary} />
+                    <ActivityIndicator size="small" color={colors.primaryText} />
                   )}
                 </View>
 
                 {/* Stock results */}
                 {hasSearched && searchLoading && stockResults.length === 0 ? (
                   <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                    <ActivityIndicator size="large" color={colors.primary} />
+                    <ActivityIndicator size="large" color={colors.primaryText} />
                     <Text style={{ color: colors.textSecondary, marginTop: 12, fontSize: 14 }}>
                       Buscando imágenes…
                     </Text>
@@ -339,7 +339,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
                 ) : stockResults.length > 0 ? (
                   <>
                     <Text style={{ color: colors.textSecondary, fontSize: 12, marginBottom: 8 }}>
-                      {stockResults.length} resultado{stockResults.length !== 1 ? 's' : ''} • Tocá una foto para seleccionarla
+                      {stockResults.length} resultado{stockResults.length !== 1 ? 's' : ''} • Toca una foto para seleccionarla
                     </Text>
                     <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, justifyContent: 'center' }}>
                       {stockResults.map((img) => (
@@ -392,7 +392,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
                   <View style={{ alignItems: 'center', paddingVertical: 40 }}>
                     <Text style={{ color: colors.textSecondary, fontSize: 40, marginBottom: 8 }}>🖼️</Text>
                     <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center' }}>
-                    Escribí algo arriba para buscar fotos de stock{'\n'}para tu grupo
+                    Escribe algo arriba para buscar fotos de stock{'\n'}para tu grupo
                     </Text>
                   </View>
                 ) : null}
@@ -413,7 +413,7 @@ export default function AvatarPickerModal({ visible, context = 'user', initialSt
               }}
             >
               <Text style={{
-                color: selectedUrl ? colors.text : colors.textSecondary,
+                color: selectedUrl ? colors.onColor : colors.textSecondary,
                 fontWeight: '600',
                 fontSize: 16,
               }}>

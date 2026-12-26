@@ -23,13 +23,14 @@ export default function ScreenHeader({ title, showBack = true, rightAction, fall
       alignItems: 'center',
       justifyContent: 'space-between',
       paddingHorizontal: 16,
-      paddingTop: insets.top + 14,
-      paddingBottom: 12,
+      paddingTop: insets.top + 8,
+      paddingBottom: 6,
+      minHeight: insets.top + 58,
       backgroundColor: colors.background,
     }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', flex: 1 }}>
         {showBack && (
-          <TouchableOpacity onPress={handleBack} style={{ marginRight: 12, padding: 4 }}>
+          <TouchableOpacity onPress={handleBack} accessibilityRole="button" accessibilityLabel="Volver" style={{ width: 44, height: 44, marginLeft: -10, marginRight: 2, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="arrow-back" size={24} color={colors.text} />
           </TouchableOpacity>
         )}

@@ -39,7 +39,7 @@ export function GroupCard({ group, onPress, style }: GroupCardProps) {
         style={[styles.avatar, { backgroundColor: colors.primary }]}
         fallback={
           <View style={[styles.avatar, { backgroundColor: colors.primary }]}>
-            <Text style={[styles.avatarText, { color: colors.text }]}>
+            <Text style={[styles.avatarText, { color: colors.onColor }]}>
               {group.name.charAt(0).toUpperCase()}
             </Text>
           </View>

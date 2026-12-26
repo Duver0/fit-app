@@ -64,7 +64,7 @@ export function ExercisePreview({
         <View style={{ flexDirection: 'row', alignItems: 'center' }}>
           <Text
             style={{
-              color: colors.primary,
+              color: colors.primaryText,
               fontSize: 18,
               fontWeight: 'bold',
               marginRight: 6,

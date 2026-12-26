@@ -22,7 +22,7 @@ function timeAgo(dateStr: string): string {
   const days = Math.floor(hours / 24)
   if (days < 30) return `hace ${days}d`
   const months = Math.floor(days / 30)
-  return `hace ${months}mes`
+  return `hace ${months} ${months === 1 ? 'mes' : 'meses'}`
 }
 
 function getInitials(name: string): string {
@@ -49,7 +49,7 @@ export default function GroupsScreen() {
   if (isLoading) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color={colors.primary} />
+        <ActivityIndicator size="large" color={colors.primaryText} />
       </View>
     )
   }
@@ -57,9 +57,9 @@ export default function GroupsScreen() {
   if (error) {
     return (
       <View style={{ flex: 1, backgroundColor: colors.background, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
-        <Text style={{ color: colors.error, textAlign: 'center' }}>Error al cargar grupos</Text>
+        <Text style={{ color: colors.errorText, textAlign: 'center' }}>Error al cargar grupos</Text>
         <TouchableOpacity onPress={refetch} style={{ marginTop: 12, backgroundColor: colors.primary, borderRadius: 24, padding: 12, paddingHorizontal: 24 }}>
-          <Text style={{ color: colors.text }}>Reintentar</Text>
+          <Text style={{ color: colors.onColor }}>Reintentar</Text>
         </TouchableOpacity>
       </View>
     )
@@ -68,7 +68,7 @@ export default function GroupsScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader
-        title="Mis Grupos"
+        title="Mis grupos"
         showBack={false}
         rightAction={<InvitationBell />}
       />
@@ -82,7 +82,7 @@ export default function GroupsScreen() {
           <View style={{ alignItems: 'center', paddingTop: 80 }}>
             <Ionicons name="people-outline" size={48} color={colors.textSecondary} />
             <Text style={{ color: colors.textSecondary, fontSize: 16, fontWeight: '600', marginTop: 16 }}>No tienes grupos aún</Text>
-            <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>Creá un grupo o aceptá una invitación para empezar</Text>
+            <Text style={{ color: colors.textSecondary, marginTop: 8, textAlign: 'center' }}>Crea un grupo o acepta una invitación para empezar</Text>
           </View>
         }
         renderItem={({ item }: any) => (
@@ -110,7 +110,7 @@ export default function GroupsScreen() {
                     backgroundColor: colors.primary + '20',
                     justifyContent: 'center', alignItems: 'center',
                   }}>
-                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.primary }}>
+                    <Text style={{ fontSize: 32, fontWeight: 'bold', color: colors.primaryText }}>
                       {getInitials(item.name)}
                     </Text>
                   </View>
@@ -165,6 +165,8 @@ export default function GroupsScreen() {
 
       <TouchableOpacity
         onPress={() => router.push('/(app)/groups/create')}
+        accessibilityRole="button"
+        accessibilityLabel="Crear grupo"
         style={{
           position: 'absolute', bottom: 24, right: 24,
           backgroundColor: colors.primary, width: 60, height: 60, borderRadius: 30,
@@ -173,7 +175,7 @@ export default function GroupsScreen() {
           elevation: 6,
         }}
       >
-        <Ionicons name="add" size={32} color={colors.text} />
+        <Ionicons name="add" size={32} color={colors.onColor} />
       </TouchableOpacity>
     </View>
   )

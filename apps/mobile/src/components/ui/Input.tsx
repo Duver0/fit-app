@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { forwardRef, useState } from 'react'
+import { Ionicons } from '@expo/vector-icons'
 import {
   View,
   TextInput as RNTextInput,
   Text,
+  TouchableOpacity,
   TextInputProps,
   ViewStyle,
   StyleSheet,
@@ -15,19 +17,19 @@ interface InputProps extends Omit<TextInputProps, 'style'> {
   style?: ViewStyle
 }
 
-export function Input({
-  label,
-  error,
-  style,
-  ...textInputProps
-}: InputProps) {
+export const Input = forwardRef<RNTextInput, InputProps>(function Input(
+  { label, error, style, secureTextEntry, ...textInputProps },
+  ref,
+) {
   const { colors } = useTheme()
   const [isFocused, setIsFocused] = useState(false)
+  // En las contraseñas se ofrece un botón para verlas al escribir.
+  const [revealed, setRevealed] = useState(false)
 
   const borderColor = error
-    ? colors.error
+    ? colors.errorText
     : isFocused
-    ? colors.primary
+    ? colors.primaryText
     : colors.border
 
   return (
@@ -40,8 +42,11 @@ export function Input({
           {label}
         </Text>
       )}
+      <View>
       <RNTextInput
+        ref={ref}
         {...textInputProps}
+        secureTextEntry={secureTextEntry && !revealed}
         style={[
           styles.input,
           {
@@ -49,6 +54,7 @@ export function Input({
             borderColor,
             color: colors.text,
           },
+          secureTextEntry && { paddingRight: 52 },
         ]}
         placeholderTextColor={colors.textSecondary}
         onFocus={(e) => {
@@ -59,11 +65,22 @@ export function Input({
           setIsFocused(false)
           textInputProps.onBlur?.(e)
         }}
-        accessibilityLabel={label || textInputProps.placeholder || 'Input'}
+        accessibilityLabel={label || textInputProps.placeholder}
       />
+      {secureTextEntry && (
+        <TouchableOpacity
+          onPress={() => setRevealed((v) => !v)}
+          accessibilityRole="button"
+          accessibilityLabel={revealed ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+          style={styles.reveal}
+        >
+          <Ionicons name={revealed ? 'eye-off-outline' : 'eye-outline'} size={22} color={colors.textSecondary} />
+        </TouchableOpacity>
+      )}
+      </View>
       {error && (
         <Text
-          style={[styles.error, { color: colors.error }]}
+          style={[styles.error, { color: colors.errorText }]}
           accessibilityRole="alert"
         >
           {error}
@@ -71,7 +88,7 @@ export function Input({
       )}
     </View>
   )
-}
+})
 
 const styles = StyleSheet.create({
   container: {
@@ -82,15 +99,24 @@ const styles = StyleSheet.create({
     fontWeight: '500',
     marginBottom: 6,
   },
+  reveal: {
+    position: 'absolute',
+    right: 0,
+    top: 0,
+    width: 48,
+    height: 52,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   input: {
-    height: 48,
+    height: 52,
     borderRadius: 12,
     borderWidth: 1,
     paddingHorizontal: 16,
     fontSize: 16,
   },
   error: {
-    fontSize: 12,
+    fontSize: 13,
     marginTop: 4,
   },
 })

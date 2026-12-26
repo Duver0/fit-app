@@ -1,8 +1,10 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, ActivityIndicator } from 'react-native'
 import { router } from 'expo-router'
 import { useTheme } from '../../src/theme/ThemeProvider'
 import { useAuth } from '../../src/hooks/useAuth'
+import { Input } from '../../src/components/ui/Input'
+import { authErrorMessage } from '../../src/lib/authErrors'
 
 export default function LoginScreen() {
   const { colors } = useTheme()
@@ -10,14 +12,19 @@ export default function LoginScreen() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')
+  const passwordRef = useRef<TextInput>(null)
 
   const handleLogin = async () => {
+    if (!email.trim() || !password) {
+      setError('Escribe tu correo y tu contraseña')
+      return
+    }
     try {
       setError('')
-      await login(email, password)
+      await login(email.trim(), password)
       router.replace('/(app)/routine')
     } catch (e: any) {
-      setError(e.message || 'Error al iniciar sesión')
+      setError(authErrorMessage(e))
     }
   }
 
@@ -30,50 +37,39 @@ export default function LoginScreen() {
         Tu progreso rankeado
       </Text>
 
-      {error ? (
-        <Text style={{ color: colors.error, textAlign: 'center', marginBottom: 16 }}>{error}</Text>
-      ) : null}
-
-      <TextInput
-        placeholder="Email"
-        placeholderTextColor={colors.textSecondary}
+      <Input
+        label="Correo"
         value={email}
         onChangeText={setEmail}
         autoCapitalize="none"
+        autoComplete="email"
         keyboardType="email-address"
-        style={{
-          backgroundColor: colors.surface,
-          color: colors.text,
-          borderRadius: 12,
-          padding: 16,
-          fontSize: 16,
-          marginBottom: 12,
-          borderWidth: 1,
-          borderColor: colors.border,
-        }}
+        returnKeyType="next"
+        onSubmitEditing={() => passwordRef.current?.focus()}
+        blurOnSubmit={false}
+        style={{ marginBottom: 16 }}
       />
-
-      <TextInput
-        placeholder="Contraseña"
-        placeholderTextColor={colors.textSecondary}
+      <Input
+        ref={passwordRef}
+        label="Contraseña"
         value={password}
         onChangeText={setPassword}
         secureTextEntry
-        style={{
-          backgroundColor: colors.surface,
-          color: colors.text,
-          borderRadius: 12,
-          padding: 16,
-          fontSize: 16,
-          marginBottom: 24,
-          borderWidth: 1,
-          borderColor: colors.border,
-        }}
+        autoCapitalize="none"
+        autoComplete="current-password"
+        returnKeyType="go"
+        onSubmitEditing={handleLogin}
+        style={{ marginBottom: 20 }}
       />
+
+      {error ? (
+        <Text accessibilityRole="alert" style={{ color: colors.errorText, fontSize: 15, marginBottom: 16 }}>{error}</Text>
+      ) : null}
 
       <TouchableOpacity
         onPress={handleLogin}
         disabled={isLoading}
+        accessibilityRole="button"
         style={{
           backgroundColor: colors.primary,
           borderRadius: 24,
@@ -83,17 +79,17 @@ export default function LoginScreen() {
         }}
       >
         {isLoading ? (
-          <ActivityIndicator color={colors.text} />
+          <ActivityIndicator color={colors.onColor} />
         ) : (
-          <Text style={{ color: colors.text, fontSize: 16, fontWeight: '600' }}>
+          <Text style={{ color: colors.onColor, fontSize: 16, fontWeight: '600' }}>
             Iniciar sesión
           </Text>
         )}
       </TouchableOpacity>
 
-      <TouchableOpacity onPress={() => router.push('/(auth)/register')} style={{ marginTop: 16, alignItems: 'center' }}>
-        <Text style={{ color: colors.textSecondary, fontSize: 14 }}>
-          ¿No tienes cuenta? Regístrate
+      <TouchableOpacity onPress={() => router.push('/(auth)/register')} accessibilityRole="button" style={{ marginTop: 8, minHeight: 48, justifyContent: 'center', alignItems: 'center' }}>
+        <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '600' }}>
+          Crear una cuenta
         </Text>
       </TouchableOpacity>
 

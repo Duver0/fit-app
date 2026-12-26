@@ -21,12 +21,8 @@ import ImageWithFallback from '../../../../../src/components/ui/ImageWithFallbac
 import ScreenHeader from '../../../../../src/components/ui/ScreenHeader'
 import { Skeleton } from '../../../../../src/components/ui/Skeleton'
 import { Podium } from '../../../../../src/components/ui/Podium'
+import { formatNumber } from '../../../../../src/utils/format'
 import { RankingRow } from '../../../../../src/components/ranking/RankingRow'
-
-const KG_TO_LB = 2.20462
-
-function kgToLb(kg: number): number { return Math.round(kg * KG_TO_LB * 100) / 100 }
-function lbToKg(lb: number): number { return Math.round(lb / KG_TO_LB * 100) / 100 }
 
 const UNIT_LABELS: Record<string, string> = {
   KG: 'kg',
@@ -54,7 +50,7 @@ function ExerciseDetailSkeleton() {
       showsVerticalScrollIndicator={false}
     >
       {/* Imagen del ejercicio */}
-      <View style={{ padding: 24, paddingBottom: 16, alignItems: 'center' }}>
+      <View style={{ padding: 16, alignItems: 'center' }}>
         <Skeleton width={120} height={120} borderRadius={24} style={{ marginBottom: 16 }} />
       </View>
 
@@ -169,6 +165,14 @@ export default function ExerciseDetailScreen() {
   const myRankItem = ranking.find((r: any) => r.user?.id === currentUser?.id)
   const myRank = myRankItem?.rank ?? null
 
+  // Se puede disputar la marca de otra persona si no hay ya una disputa abierta.
+  const disputedRow = ranking.find((r: any) => r.id === disputeVotingPerformanceId)
+  const canDispute =
+    !!disputedRow &&
+    disputedRow.user?.id !== currentUser?.id &&
+    !disputesLoading &&
+    !disputes.some((d: any) => d.status === 'OPEN')
+
   // --- Top 3 data for Podium ---
   const top3 = ranking.filter((r: any) => r.rank <= 3)
   const podiumItems = top3.map((r: any) => ({
@@ -183,9 +187,9 @@ export default function ExerciseDetailScreen() {
   function formatCompactValue(perf: any): string {
     if (!exercise) return `${perf.value}`
     if (exercise.unit === 'REPS_AND_WEIGHT' && perf.reps != null && perf.weight != null) {
-      return `${perf.reps} × ${perf.weight} kg`
+      return `${perf.reps} × ${formatNumber(perf.weight)} kg`
     }
-    return `${perf.value} ${UNIT_LABELS[exercise.unit] || exercise.unit}`
+    return `${formatNumber(perf.value)} ${UNIT_LABELS[exercise.unit] || exercise.unit}`
   }
 
   // --- Handlers ---
@@ -302,10 +306,11 @@ export default function ExerciseDetailScreen() {
   }
 
   const handleDispute = async () => {
-    if (!showDispute || !disputeReason) return
+    if (!showDispute || disputeReason.trim().length < 10) return
     try {
-      await createDispute(showDispute, disputeReason)
+      await createDispute(showDispute, disputeReason.trim())
       setShowDispute(null)
+      showSuccessToast('Disputa enviada al grupo')
       setDisputeReason('')
     } catch (e: any) {
       showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
@@ -328,11 +333,11 @@ export default function ExerciseDetailScreen() {
   const renderDisputeStatus = (status: string) => {
     switch (status) {
       case 'OPEN':
-        return { label: 'Abierta', color: colors.warning }
+        return { label: 'Abierta', color: colors.warningText }
       case 'APPROVED':
-        return { label: 'Aprobada', color: colors.success }
+        return { label: 'Aprobada', color: colors.primaryText }
       case 'REJECTED':
-        return { label: 'Rechazada', color: colors.error }
+        return { label: 'Rechazada', color: colors.errorText }
       default:
         return { label: status, color: colors.textSecondary }
     }
@@ -349,7 +354,7 @@ export default function ExerciseDetailScreen() {
         title={exercise?.name || 'Ejercicio'}
         fallbackHref={`/(app)/groups/${groupId}`}
         rightAction={(
-          <TouchableOpacity onPress={() => setShowMenu(!showMenu)} style={{ padding: 4 }}>
+          <TouchableOpacity onPress={() => setShowMenu(!showMenu)} accessibilityRole="button" accessibilityLabel="Opciones del ejercicio" style={{ width: 44, height: 44, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}>
             <Ionicons name="ellipsis-vertical" size={24} color={colors.text} />
           </TouchableOpacity>
         )}
@@ -361,7 +366,7 @@ export default function ExerciseDetailScreen() {
           <View style={{ flex: 1 }}>
             <View style={{
               position: 'absolute',
-              top: 100,
+              top: 56,
               right: 16,
               backgroundColor: colors.surface,
               borderRadius: 12,
@@ -402,8 +407,8 @@ export default function ExerciseDetailScreen() {
                     onPress={handleDeleteExercise}
                     style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}
                   >
-                    <Ionicons name="trash-outline" size={18} color={colors.error} />
-                    <Text style={{ color: colors.error, fontSize: 14 }}>Eliminar ejercicio</Text>
+                    <Ionicons name="trash-outline" size={18} color={colors.errorText} />
+                    <Text style={{ color: colors.errorText, fontSize: 14 }}>Eliminar ejercicio</Text>
                   </TouchableOpacity>
                 </>
               )}
@@ -416,7 +421,7 @@ export default function ExerciseDetailScreen() {
       <ConfirmModal
         visible={showDeleteConfirm}
         title="Eliminar ejercicio"
-        message="¿Estás seguro de que querés eliminar este ejercicio? Esta acción no se puede deshacer."
+        message="¿Estás seguro de que quieres eliminar este ejercicio? Esta acción no se puede deshacer."
         confirmLabel={deletingExercise ? 'Eliminando...' : 'Eliminar'}
         cancelLabel="Cancelar"
         confirmDestructive
@@ -435,24 +440,23 @@ export default function ExerciseDetailScreen() {
         ListHeaderComponent={
           <View>
             {/* --- HEADER: imagen, nombre, unidad, instrucciones --- */}
-            <View style={{ padding: 24, paddingBottom: 16, alignItems: 'center' }}>
+            <View style={{ padding: 16, alignItems: 'center' }}>
               <ImageWithFallback
                 source={{ uri: getImageUrl(exercise?.imageUrl) }}
-                style={{ width: 120, height: 120, borderRadius: 24, marginBottom: 16 }}
+                style={{ width: 96, height: 96, borderRadius: 20 }}
                 resizeMode="cover"
                 fallback={
                   <View style={{
-                    width: 120,
-                    height: 120,
-                    borderRadius: 24,
+                    width: 96,
+                    height: 96,
+                    borderRadius: 20,
                     backgroundColor: colors.surface,
                     justifyContent: 'center',
                     alignItems: 'center',
-                    marginBottom: 16,
                     borderWidth: 1,
                     borderColor: colors.border,
                   }}>
-                    <Text style={{ fontSize: 40, color: colors.primary, fontWeight: '700' }}>
+                    <Text style={{ fontSize: 40, color: colors.primaryText, fontWeight: '700' }}>
                       {exercise?.name?.charAt(0) || '?'}
                     </Text>
                   </View>
@@ -476,31 +480,34 @@ export default function ExerciseDetailScreen() {
 
             {/* --- TU MARCA (compacto) --- */}
             <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-              {myPerformance ? (
+              {myPerformance?.value ? (
                 <TouchableOpacity
                   onPress={openUpsertWithCurrent}
+                  accessibilityRole="button"
+                  accessibilityLabel={`Actualizar tu marca, ${formatCompactValue(myPerformance)}`}
                   style={{
-                    backgroundColor: colors.primary + '12',
-                    borderRadius: 12,
-                    padding: 12,
+                    backgroundColor: colors.surface,
+                    borderRadius: 16,
+                    padding: 14,
                     borderWidth: 1,
-                    borderColor: colors.primary + '30',
+                    borderColor: colors.border,
                     flexDirection: 'row',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                   }}
                   activeOpacity={0.7}
                 >
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-                    <Ionicons name="person-circle-outline" size={24} color={colors.primary} />
-                    <View>
-                      <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>
-                        {myRank ? `#${myRank} · ` : ''}
-                        {formatCompactValue(myPerformance)}
-                      </Text>
-                    </View>
+                  <View style={{ flex: 1, marginRight: 12 }}>
+                    <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
+                      Tu marca{myRank ? ` · puesto ${myRank} de ${ranking.length}` : ''}
+                    </Text>
+                    <Text style={{ color: colors.text, fontSize: 20, fontWeight: '700', marginTop: 2 }}>
+                      {formatCompactValue(myPerformance)}
+                    </Text>
                   </View>
-                  <Text style={{ color: colors.primary, fontWeight: '600', fontSize: 13 }}>Actualizar</Text>
+                  <View style={{ backgroundColor: colors.primary, borderRadius: 24, minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}>
+                    <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 15 }}>Actualizar</Text>
+                  </View>
                 </TouchableOpacity>
               ) : (
                 <TouchableOpacity
@@ -508,12 +515,12 @@ export default function ExerciseDetailScreen() {
                   style={{
                     backgroundColor: colors.primary,
                     borderRadius: 24,
-                    padding: 12,
+                    padding: 14,
                     alignItems: 'center',
                   }}
                   activeOpacity={0.7}
                 >
-                  <Text style={{ color: colors.text, fontWeight: '600', fontSize: 16 }}>
+                  <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 16 }}>
                     + Registrar marca
                   </Text>
                 </TouchableOpacity>
@@ -524,9 +531,9 @@ export default function ExerciseDetailScreen() {
             {top3.length > 0 && (
               <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
-                  <Ionicons name="trophy" size={22} color={colors.primary} />
+                  <Ionicons name="trophy" size={22} color={colors.primaryText} />
                   <Text style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
-                    Top 3 destacado
+                    Podio
                   </Text>
                 </View>
                 <View style={{
@@ -544,8 +551,13 @@ export default function ExerciseDetailScreen() {
             {ranking.length > 0 && (
               <View style={{ paddingHorizontal: 16, marginBottom: 8, marginTop: 4 }}>
                 <Text style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
-                  Ranking completo ({ranking.length})
+                  Ranking ({ranking.length})
                 </Text>
+                {exercise?.unit === 'REPS_AND_WEIGHT' && (
+                  <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }}>
+                    Puntos (pts) = repeticiones × peso
+                  </Text>
+                )}
               </View>
             )}
           </View>
@@ -556,7 +568,7 @@ export default function ExerciseDetailScreen() {
               No hay marcas registradas aún
             </Text>
             <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 4 }}>
-              ¡Registrá tu primera marca para empezar a competir!
+              ¡Registra tu primera marca para empezar a competir!
             </Text>
           </View>
         }
@@ -572,7 +584,6 @@ export default function ExerciseDetailScreen() {
               reps={item.reps}
               weight={item.weight}
               onViewDisputes={() => setDisputeVotingPerformanceId(item.id)}
-              onDispute={() => setShowDispute(item.id)}
             />
           </View>
         )}
@@ -591,17 +602,14 @@ export default function ExerciseDetailScreen() {
               await upsertPerformance(data.value)
             }
             setShowUpsert(false)
+            showSuccessToast('Marca actualizada')
           } catch (e: any) {
-            console.error(e)
+            showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
           }
         }}
         unit={exercise?.unit || ''}
         exerciseName={exercise?.name || ''}
-        initialReps={myPerformance?.reps?.toString() || ''}
-        initialWeight={myPerformance?.weight?.toString() || ''}
-        initialWeightLb={myPerformance?.weight ? kgToLb(myPerformance.weight).toString() : ''}
-        initialValue={myPerformance?.value?.toString() || ''}
-        initialValueLb={myPerformance?.value ? kgToLb(myPerformance.value).toString() : ''}
+        current={myPerformance}
         isSaving={isUpserting}
       />
 
@@ -613,15 +621,15 @@ export default function ExerciseDetailScreen() {
               Disputar marca
             </Text>
             <TextInput
-              placeholder="Razón de la disputa"
+              placeholder="¿Por qué no es válida? (mínimo 10 letras)"
               placeholderTextColor={colors.textSecondary}
               value={disputeReason} onChangeText={setDisputeReason}
               multiline numberOfLines={3}
               style={{ backgroundColor: colors.background, color: colors.text, borderRadius: 12, padding: 16, marginBottom: 16, borderWidth: 1, borderColor: colors.border, minHeight: 80, textAlignVertical: 'top', fontSize: 16 }}
             />
-            <TouchableOpacity onPress={handleDispute} disabled={!disputeReason}
-              style={{ backgroundColor: colors.error, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: disputeReason ? 1 : 0.6 }}>
-              <Text style={{ color: '#fff', fontWeight: '600' }}>Enviar disputa</Text>
+            <TouchableOpacity onPress={handleDispute} disabled={disputeReason.trim().length < 10}
+              style={{ backgroundColor: colors.error, borderRadius: 24, padding: 16, alignItems: 'center', marginBottom: 8, opacity: disputeReason.trim().length >= 10 ? 1 : 0.6 }}>
+              <Text style={{ color: colors.onColor, fontWeight: '600' }}>Enviar disputa</Text>
             </TouchableOpacity>
             <TouchableOpacity onPress={() => { setShowDispute(null); setDisputeReason('') }} style={{ padding: 12, alignItems: 'center' }}>
               <Text style={{ color: colors.textSecondary }}>Cancelar</Text>
@@ -640,7 +648,7 @@ export default function ExerciseDetailScreen() {
 
             {disputesLoading ? (
               <View style={{ alignItems: 'center', paddingVertical: 32 }}>
-                <ActivityIndicator color={colors.primary} size="large" />
+                <ActivityIndicator color={colors.primaryText} size="large" />
               </View>
             ) : disputes.length === 0 ? (
               <View style={{ alignItems: 'center', paddingVertical: 32 }}>
@@ -699,14 +707,14 @@ export default function ExerciseDetailScreen() {
 
                       {dispute.status === 'APPROVED' && (
                         <View style={{ backgroundColor: colors.success + '15', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-                          <Text style={{ color: colors.success, fontWeight: '500', fontSize: 13 }}>
+                          <Text style={{ color: colors.primaryText, fontWeight: '500', fontSize: 13 }}>
                             Disputa aprobada — la marca ha sido refutada
                           </Text>
                         </View>
                       )}
                       {dispute.status === 'REJECTED' && (
                         <View style={{ backgroundColor: colors.error + '15', borderRadius: 8, padding: 10, marginBottom: 8 }}>
-                          <Text style={{ color: colors.error, fontWeight: '500', fontSize: 13 }}>
+                          <Text style={{ color: colors.errorText, fontWeight: '500', fontSize: 13 }}>
                             Disputa rechazada — la marca se mantiene
                           </Text>
                         </View>
@@ -727,7 +735,7 @@ export default function ExerciseDetailScreen() {
                               <Text style={{
                                 fontWeight: '600',
                                 fontSize: 13,
-                                color: userVote.vote === 'FAKE' ? colors.error : colors.success,
+                                color: userVote.vote === 'FAKE' ? colors.errorText : colors.primaryText,
                               }}>
                                 {userVote.vote === 'FAKE'
                                   ? 'Votaste por refutar esta marca'
@@ -750,7 +758,7 @@ export default function ExerciseDetailScreen() {
                                   opacity: isVoting ? 0.6 : 1,
                                 }}
                               >
-                                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>
+                                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 13 }}>
                                   Refutar
                                 </Text>
                               </TouchableOpacity>
@@ -766,7 +774,7 @@ export default function ExerciseDetailScreen() {
                                   opacity: isVoting ? 0.6 : 1,
                                 }}
                               >
-                                <Text style={{ color: '#fff', fontWeight: '600', fontSize: 13 }}>
+                                <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 13 }}>
                                   Mantener
                                 </Text>
                               </TouchableOpacity>
@@ -778,6 +786,19 @@ export default function ExerciseDetailScreen() {
                   )
                 }}
               />
+            )}
+
+            {canDispute && (
+              <TouchableOpacity
+                onPress={() => {
+                  setShowDispute(disputeVotingPerformanceId)
+                  setDisputeVotingPerformanceId(null)
+                }}
+                accessibilityRole="button"
+                style={{ borderRadius: 24, minHeight: 48, alignItems: 'center', justifyContent: 'center', borderWidth: 1, borderColor: colors.errorText, marginBottom: 4 }}
+              >
+                <Text style={{ color: colors.errorText, fontWeight: '600', fontSize: 15 }}>Disputar esta marca</Text>
+              </TouchableOpacity>
             )}
 
             <TouchableOpacity onPress={() => setDisputeVotingPerformanceId(null)} style={{ padding: 12, alignItems: 'center' }}>
@@ -812,7 +833,7 @@ export default function ExerciseDetailScreen() {
                 opacity: (updating || !editName.trim()) ? 0.6 : 1,
               }}
             >
-              <Text style={{ color: colors.text, fontWeight: '600' }}>
+              <Text style={{ color: colors.onColor, fontWeight: '600' }}>
                 {updating ? 'Guardando…' : 'Guardar cambios'}
               </Text>
             </TouchableOpacity>
@@ -832,7 +853,7 @@ export default function ExerciseDetailScreen() {
                 <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text }}>Cambiar categoría</Text>
                 {!catCreateMode && (
                   <TouchableOpacity onPress={() => setCatCreateMode(true)}>
-                    <Ionicons name="add-circle" size={28} color={colors.primary} />
+                    <Ionicons name="add-circle" size={28} color={colors.primaryText} />
                   </TouchableOpacity>
                 )}
               </View>
@@ -859,7 +880,7 @@ export default function ExerciseDetailScreen() {
                     disabled={!newCatName.trim()}
                     style={{ backgroundColor: colors.primary, borderRadius: 12, padding: 12, alignItems: 'center', opacity: !newCatName.trim() ? 0.6 : 1 }}
                   >
-                    <Text style={{ color: colors.text, fontWeight: '600' }}>Crear categoría</Text>
+                    <Text style={{ color: colors.onColor, fontWeight: '600' }}>Crear categoría</Text>
                   </TouchableOpacity>
                   <TouchableOpacity onPress={() => { setCatCreateMode(false); setNewCatName('') }} style={{ padding: 8, alignItems: 'center', marginTop: 4 }}>
                     <Text style={{ color: colors.textSecondary, fontSize: 13 }}>Cancelar</Text>
@@ -890,7 +911,7 @@ export default function ExerciseDetailScreen() {
                       borderWidth: 1, borderColor: !exercise?.categoryId ? colors.primary : colors.border,
                     }}
                   >
-                    <Text style={{ color: !exercise?.categoryId ? colors.text : colors.textSecondary, fontWeight: !exercise?.categoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
+                    <Text style={{ color: !exercise?.categoryId ? colors.onColor : colors.textSecondary, fontWeight: !exercise?.categoryId ? '600' : '400', fontSize: 13 }}>Sin categoría</Text>
                   </TouchableOpacity>
                   {(groupData?.group?.categories || []).map((cat: any) => (
                     <TouchableOpacity
@@ -913,7 +934,7 @@ export default function ExerciseDetailScreen() {
                         opacity: changingCategory ? 0.6 : 1,
                       }}
                     >
-                      <Text style={{ color: exercise?.categoryId === cat.id ? colors.text : colors.textSecondary, fontWeight: exercise?.categoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
+                      <Text style={{ color: exercise?.categoryId === cat.id ? colors.onColor : colors.textSecondary, fontWeight: exercise?.categoryId === cat.id ? '600' : '400', fontSize: 13 }}>{cat.name}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>

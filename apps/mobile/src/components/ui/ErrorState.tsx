@@ -17,17 +17,17 @@ export function ErrorState({ message, onRetry, style }: ErrorStateProps) {
       <Ionicons
         name="alert-circle"
         size={48}
-        color={colors.error}
+        color={colors.errorText}
         style={styles.icon}
         accessibilityLabel="Error"
       />
-      <Text style={[styles.message, { color: colors.error }]}>
+      <Text style={[styles.message, { color: colors.errorText }]}>
         {message}
       </Text>
       {onRetry && (
         <View style={styles.action}>
           <Button
-            title="Retry"
+            title="Reintentar"
             onPress={onRetry}
             variant="danger"
             size="md"
