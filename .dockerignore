@@ -1,9 +1,0 @@
-node_modules
-.git
-.github
-.gitignore
-*.md
-.opencode
-opencode.json
-.DS_Store
-dist

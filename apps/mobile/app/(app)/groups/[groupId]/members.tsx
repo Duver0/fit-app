@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { View, Text, FlatList, TouchableOpacity, Alert } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity } from 'react-native'
 import { useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation } from '@apollo/client'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -8,6 +8,7 @@ import { GROUP_QUERY, REMOVE_MEMBER_MUTATION } from '@/graphql'
 import { getImageUrl } from '@/lib/api'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
 import { InviteModal } from '@/components/groups/InviteModal'
+import ConfirmModal from '@/components/ui/ConfirmModal'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 
@@ -21,30 +22,20 @@ export default function MembersScreen() {
   })
 
   const [showInvite, setShowInvite] = useState(false)
+  const [toRemove, setToRemove] = useState<{ id: string; name: string } | null>(null)
   const group = data?.group
   const isOwner = currentUser?.id && group?.owner?.id === currentUser.id
 
-  const handleRemoveMember = (memberId: string, memberName: string) => {
-    Alert.alert(
-      'Eliminar miembro',
-      `¿Estás seguro de que quieres eliminar a "${memberName}" del grupo?`,
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await removeMemberMutation({ variables: { groupId, userId: memberId } })
-              showSuccessToast(`${memberName} fue eliminado del grupo`)
-            } catch (e: any) {
-              const msg = e?.graphQLErrors?.[0]?.message || e?.message || 'Error al eliminar miembro'
-              showErrorToast(msg)
-            }
-          },
-        },
-      ],
-    )
+  const handleRemoveMember = async () => {
+    if (!toRemove) return
+    const { id, name } = toRemove
+    setToRemove(null)
+    try {
+      await removeMemberMutation({ variables: { groupId, userId: id } })
+      showSuccessToast(`${name} fue eliminado del grupo`)
+    } catch (e: any) {
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e?.message || 'Error al eliminar integrante')
+    }
   }
 
   return (
@@ -86,7 +77,7 @@ export default function MembersScreen() {
               </View>
             ) : isOwner ? (
               <TouchableOpacity
-                onPress={() => handleRemoveMember(item.user.id, item.user.name)}
+                onPress={() => setToRemove(item.user)}
                 disabled={removing}
                 accessibilityRole="button"
                 accessibilityLabel={`Eliminar a ${item.user.name}`}
@@ -97,6 +88,16 @@ export default function MembersScreen() {
             ) : null}
           </View>
         )}
+      />
+
+      <ConfirmModal
+        visible={!!toRemove}
+        title="Eliminar integrante"
+        message={`¿Quieres sacar a ${toRemove?.name ?? ''} del grupo? Podrás volver a invitarle.`}
+        confirmLabel="Eliminar"
+        confirmDestructive
+        onConfirm={handleRemoveMember}
+        onCancel={() => setToRemove(null)}
       />
 
       <InviteModal visible={showInvite} onClose={() => setShowInvite(false)} groupId={groupId!} />

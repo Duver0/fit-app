@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { View, Text, TouchableOpacity, Modal, KeyboardAvoidingView, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
+import ConfirmModal from '@/components/ui/ConfirmModal'
 import { useTheme } from '@/theme/ThemeProvider'
 
 interface ManageCategoriesModalProps {
@@ -8,7 +10,7 @@ interface ManageCategoriesModalProps {
   categories: any[]
   exercises: any[]
   canDelete: boolean
-  onDelete: (categoryId: string, categoryName: string) => void
+  onDelete: (categoryId: string) => void
   onCreate: () => void
 }
 
@@ -22,6 +24,7 @@ export function ManageCategoriesModal({
   onCreate,
 }: ManageCategoriesModalProps) {
   const { colors } = useTheme()
+  const [toDelete, setToDelete] = useState<{ id: string; name: string } | null>(null)
 
   return (
     <Modal visible={visible} transparent animationType="slide">
@@ -49,7 +52,7 @@ export function ManageCategoriesModal({
                     <Text style={{ flex: 1, color: colors.text, fontSize: 15 }}>{cat.name}</Text>
                     <Text style={{ color: colors.textSecondary, fontSize: 12, marginRight: 12 }}>{catExCount} ej.</Text>
                     {canDelete && (
-                      <TouchableOpacity onPress={() => onDelete(cat.id, cat.name)} style={{ padding: 4 }}>
+                      <TouchableOpacity onPress={() => setToDelete(cat)} accessibilityRole="button" accessibilityLabel={`Eliminar categoría ${cat.name}`} style={{ padding: 4 }}>
                         <Ionicons name="trash-outline" size={20} color={colors.errorText} />
                       </TouchableOpacity>
                     )}
@@ -64,6 +67,19 @@ export function ManageCategoriesModal({
           </View>
         </View>
       </KeyboardAvoidingView>
+
+      <ConfirmModal
+        visible={!!toDelete}
+        title="Eliminar categoría"
+        message={`Se eliminará "${toDelete?.name ?? ''}". Sus ejercicios se conservan y quedan sin categoría.`}
+        confirmLabel="Eliminar"
+        confirmDestructive
+        onConfirm={() => {
+          if (toDelete) onDelete(toDelete.id)
+          setToDelete(null)
+        }}
+        onCancel={() => setToDelete(null)}
+      />
     </Modal>
   )
 }

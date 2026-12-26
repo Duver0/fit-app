@@ -85,7 +85,9 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
 
   const handleAddExercise = async (exerciseId: string) => {
     try {
-      await addExerciseToDay({ variables: { dayOfWeek, exerciseId } })
+      // Con `onError` la mutación no lanza: sin datos, la ventana sigue abierta.
+      const { data: added } = await addExerciseToDay({ variables: { dayOfWeek, exerciseId } })
+      if (!added) return
       onClose()
       setSearchQuery('')
     } catch {
@@ -124,16 +126,22 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
         },
       })
       const newExerciseId = created?.createExercise?.id
-      if (!newExerciseId) throw new Error('No se pudo crear el ejercicio')
+      if (!newExerciseId) return
 
       // Add to day
-      await addExerciseToDay({ variables: { dayOfWeek, exerciseId: newExerciseId } })
+      const { data: added } = await addExerciseToDay({ variables: { dayOfWeek, exerciseId: newExerciseId } })
 
       // Reset form
       setNewExName('')
       setNewExUnit('KG')
       setNewExGroupId('')
       setNewExCategoryId('')
+
+      // Ya existe en el grupo pero no entró al día: queda a un toque en la otra pestaña.
+      if (!added) {
+        setAddTab('groups')
+        return
+      }
 
       // Close modal and open edit mark
       onClose()
@@ -188,7 +196,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
               }}
             >
               <Text style={{
-                color: addTab === 'groups' ? colors.onColor : colors.textSecondary,
+                color: addTab === 'groups' ? colors.text : colors.textSecondary,
                 fontWeight: addTab === 'groups' ? '600' : '400',
                 fontSize: 13,
               }}>
@@ -206,7 +214,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
               }}
             >
               <Text style={{
-                color: addTab === 'create' ? colors.onColor : colors.textSecondary,
+                color: addTab === 'create' ? colors.text : colors.textSecondary,
                 fontWeight: addTab === 'create' ? '600' : '400',
                 fontSize: 13,
               }}>

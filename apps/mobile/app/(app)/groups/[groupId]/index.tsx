@@ -1,11 +1,11 @@
 import { useState, useMemo } from 'react'
-import { View, Text, FlatList, TouchableOpacity, RefreshControl, Alert, useWindowDimensions } from 'react-native'
+import { View, Text, FlatList, TouchableOpacity, RefreshControl, useWindowDimensions } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation } from '@apollo/client'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useAuthStore } from '@/stores/authStore'
-import { EXERCISES_QUERY, GROUP_QUERY, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
+import { EXERCISES_QUERY, GROUP_QUERY, MY_GROUPS_QUERY, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
 import { getImageUrl } from '@/lib/api'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
 import { CreateExerciseModal } from '@/components/exercises/CreateExerciseModal'
@@ -17,6 +17,7 @@ import { InviteModal } from '@/components/groups/InviteModal'
 import { ManageCategoriesModal } from '@/components/groups/ManageCategoriesModal'
 import { RenameModal } from '@/components/ui/RenameModal'
 import ScreenHeader from '@/components/ui/ScreenHeader'
+import ConfirmModal from '@/components/ui/ConfirmModal'
 import AvatarPickerModal from '@/components/ui/AvatarPickerModal'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 
@@ -38,7 +39,9 @@ export default function GroupDashboardScreen() {
   const [updateGroup, { loading: updating }] = useMutation(UPDATE_GROUP_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }],
   })
-  const [deleteGroupMutation] = useMutation(DELETE_GROUP_MUTATION)
+  const [deleteGroupMutation] = useMutation(DELETE_GROUP_MUTATION, {
+    refetchQueries: [{ query: MY_GROUPS_QUERY }],
+  })
   const [deleteCategory] = useMutation(DELETE_EXERCISE_CATEGORY_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }, { query: EXERCISES_QUERY, variables: { groupId } }],
   })
@@ -48,6 +51,7 @@ export default function GroupDashboardScreen() {
   const [avatarPickerVisible, setAvatarPickerVisible] = useState(false)
   const [showInviteModal, setShowInviteModal] = useState(false)
   const [showMenu, setShowMenu] = useState(false)
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false)
   const [showEditModal, setShowEditModal] = useState(false)
   const [showCatModal, setShowCatModal] = useState(false)
   const [showCatCreateModal, setShowCatCreateModal] = useState(false)
@@ -99,51 +103,25 @@ export default function GroupDashboardScreen() {
     }
   }
 
-  const handleDeleteGroup = () => {
-    setShowMenu(false)
-    Alert.alert(
-      'Eliminar grupo',
-      '¿Estás seguro de que quieres eliminar este grupo? Esta acción no se puede deshacer. Se eliminarán todos los ejercicios y marcas asociadas.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteGroupMutation({ variables: { id: groupId } })
-              showSuccessToast('Grupo eliminado')
-              router.replace('/(app)/groups')
-            } catch (e: any) {
-              showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
-            }
-          },
-        },
-      ],
-    )
+  const handleDeleteGroup = async () => {
+    setShowDeleteConfirm(false)
+    try {
+      await deleteGroupMutation({ variables: { id: groupId } })
+      showSuccessToast('Grupo eliminado')
+      router.replace('/(app)/groups')
+    } catch (e: any) {
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+    }
   }
 
   // --- Category management ---
-  const handleDeleteCategory = (catId: string, catName: string) => {
-    Alert.alert(
-      `Eliminar categoría "${catName}"`,
-      'Los ejercicios en esta categoría pasarán a estar sin categoría.',
-      [
-        { text: 'Cancelar', style: 'cancel' },
-        {
-          text: 'Eliminar',
-          style: 'destructive',
-          onPress: async () => {
-            try {
-              await deleteCategory({ variables: { id: catId } })
-              showSuccessToast('Categoría eliminada')
-            } catch (e: any) {
-              showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
-            }
-          },
-        },
-      ],
-    )
+  const handleDeleteCategory = async (catId: string) => {
+    try {
+      await deleteCategory({ variables: { id: catId } })
+      showSuccessToast('Categoría eliminada')
+    } catch (e: any) {
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+    }
   }
 
   return (
@@ -166,7 +144,7 @@ export default function GroupDashboardScreen() {
         onEdit={handleEditGroup}
         onChangeImage={handleChangeImage}
         onCategories={() => { setShowMenu(false); setShowCatModal(true) }}
-        onDelete={handleDeleteGroup}
+        onDelete={() => { setShowMenu(false); setShowDeleteConfirm(true) }}
       />
 
       <FlatList
@@ -314,6 +292,16 @@ export default function GroupDashboardScreen() {
         visible={showCatCreateModal}
         onClose={() => setShowCatCreateModal(false)}
         groupId={groupId!}
+      />
+
+      <ConfirmModal
+        visible={showDeleteConfirm}
+        title="Eliminar grupo"
+        message={`Se eliminará "${group?.name ?? ''}" con todos sus ejercicios y marcas, para todos los integrantes. No se puede deshacer.`}
+        confirmLabel="Eliminar"
+        confirmDestructive
+        onConfirm={handleDeleteGroup}
+        onCancel={() => setShowDeleteConfirm(false)}
       />
 
       <AvatarPickerModal
