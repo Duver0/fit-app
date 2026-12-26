@@ -107,6 +107,20 @@ describe('AuthService', () => {
     })
   })
 
+  describe('refreshSession', () => {
+    it('should return a new token for an existing user', async () => {
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser)
+      const result = await service.refreshSession('user-1')
+      expect(result.accessToken).toBe('mock-jwt-token')
+      expect(result.user).not.toHaveProperty('passwordHash')
+    })
+
+    it('should throw when the user no longer exists', async () => {
+      jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(null)
+      await expect(service.refreshSession('gone')).rejects.toThrow(UnauthorizedException)
+    })
+  })
+
   describe('loginWithEmail', () => {
     it('should return token for valid credentials', async () => {
       jest.spyOn(prisma.user, 'findUnique').mockResolvedValue(mockUser)

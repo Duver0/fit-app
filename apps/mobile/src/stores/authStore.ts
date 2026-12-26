@@ -18,11 +18,15 @@ export interface User {
 
 interface AuthState {
   token: string | null
+  /** Momento (ms) en que se obtuvo el token. Ausente en sesiones guardadas por versiones anteriores. */
+  tokenObtainedAt: number | null
   user: User | null
   isAuthenticated: boolean
   /** User's configured rest day (0 = Monday, 6 = Sunday). Default: 6 (Sunday). Stored locally. */
   restDay: number
   setAuth: (token: string, user: User) => void
+  /** Reemplaza el token tras una renovación, sin tocar el usuario. */
+  setToken: (token: string) => void
   clearAuth: () => void
   updateUser: (user: Partial<User>) => void
   setRestDay: (day: number) => void
@@ -32,11 +36,13 @@ export const useAuthStore = create<AuthState>()(
   persist(
     (set) => ({
       token: null,
+      tokenObtainedAt: null,
       user: null,
       isAuthenticated: false,
       restDay: 6, // Default: Sunday (6)
-      setAuth: (token, user) => set({ token, user, isAuthenticated: true }),
-      clearAuth: () => set({ token: null, user: null, isAuthenticated: false }),
+      setAuth: (token, user) => set({ token, tokenObtainedAt: Date.now(), user, isAuthenticated: true }),
+      setToken: (token) => set({ token, tokenObtainedAt: Date.now() }),
+      clearAuth: () => set({ token: null, tokenObtainedAt: null, user: null, isAuthenticated: false }),
       updateUser: (data) => set(state => ({ user: state.user ? { ...state.user, ...data } : null })),
       setRestDay: (day) => set({ restDay: day }),
     }),

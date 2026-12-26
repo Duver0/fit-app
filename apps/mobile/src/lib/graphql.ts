@@ -54,6 +54,14 @@ export const LOGIN_MUTATION = gql`
   }
 `
 
+export const REFRESH_SESSION_MUTATION = gql`
+  mutation RefreshSession {
+    refreshSession {
+      accessToken
+    }
+  }
+`
+
 export const MY_GROUPS_QUERY = gql`
   query MyGroups {
     myGroups {
