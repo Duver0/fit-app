@@ -29,8 +29,8 @@ export class Dispute {
   @Field(() => PerformanceRecord)
   performance: PerformanceRecord
 
-  @Field(() => User)
-  initiatedBy: User
+  @Field(() => User, { name: 'initiatedBy' })
+  initiator: User
 
   @Field()
   reason: string

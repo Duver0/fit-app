@@ -1,6 +1,9 @@
 import { useQuery, useMutation } from '@apollo/client'
 import { DISPUTES_QUERY, VOTE_DISPUTE_MUTATION } from '../lib/graphql'
 
+/** FAKE = refutar la marca; REAL = mantenerla. */
+export type DisputeVoteOption = 'REAL' | 'FAKE'
+
 export function useDisputes(performanceId: string) {
   const { data, loading, error, refetch } = useQuery(DISPUTES_QUERY, {
     variables: { performanceId },
@@ -12,8 +15,8 @@ export function useDisputes(performanceId: string) {
     refetchQueries: [{ query: DISPUTES_QUERY, variables: { performanceId } }],
   })
 
-  const vote = async (disputeId: string, vote: boolean) => {
-    return voteMutation({ variables: { disputeId, vote } })
+  const vote = async (disputeId: string, vote: DisputeVoteOption) => {
+    return voteMutation({ variables: { input: { disputeId, vote } } })
   }
 
   return {

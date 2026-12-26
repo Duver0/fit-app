@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { useLocalSearchParams } from 'expo-router'
 import { useTheme } from '../../../../../src/theme/ThemeProvider'
 import { useRanking } from '../../../../../src/hooks/useRanking'
-import { useDisputes } from '../../../../../src/hooks/useDisputes'
+import { useDisputes, type DisputeVoteOption } from '../../../../../src/hooks/useDisputes'
 import { useAuth } from '../../../../../src/hooks/useAuth'
 import { useSmartBack } from '../../../../../src/hooks/useSmartBack'
 import { useQuery, useMutation } from '@apollo/client'
@@ -308,15 +308,15 @@ export default function ExerciseDetailScreen() {
       setShowDispute(null)
       setDisputeReason('')
     } catch (e: any) {
-      console.error(e)
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
     }
   }
 
-  const handleVote = useCallback(async (disputeId: string, voteValue: boolean) => {
+  const handleVote = useCallback(async (disputeId: string, voteValue: DisputeVoteOption) => {
     try {
       await vote(disputeId, voteValue)
     } catch (e: any) {
-      console.error(e)
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
     }
   }, [vote])
 
@@ -655,8 +655,8 @@ export default function ExerciseDetailScreen() {
                 style={{ maxHeight: 400 }}
                 renderItem={({ item: dispute }: any) => {
                   const userVote = getUserVote(dispute)
-                  const rebuttalVotes = dispute.votes?.filter((v: any) => v.vote === true).length || 0
-                  const keepVotes = dispute.votes?.filter((v: any) => v.vote === false).length || 0
+                  const rebuttalVotes = dispute.votes?.filter((v: any) => v.vote === 'FAKE').length || 0
+                  const keepVotes = dispute.votes?.filter((v: any) => v.vote === 'REAL').length || 0
                   const statusInfo = renderDisputeStatus(dispute.status)
 
                   return (
@@ -716,7 +716,7 @@ export default function ExerciseDetailScreen() {
                         <>
                           {userVote ? (
                             <View style={{
-                              backgroundColor: userVote.vote
+                              backgroundColor: userVote.vote === 'FAKE'
                                 ? colors.error + '15'
                                 : colors.success + '15',
                               borderRadius: 8,
@@ -727,9 +727,9 @@ export default function ExerciseDetailScreen() {
                               <Text style={{
                                 fontWeight: '600',
                                 fontSize: 13,
-                                color: userVote.vote ? colors.error : colors.success,
+                                color: userVote.vote === 'FAKE' ? colors.error : colors.success,
                               }}>
-                                {userVote.vote
+                                {userVote.vote === 'FAKE'
                                   ? 'Votaste por refutar esta marca'
                                   : 'Votaste por mantener esta marca'
                                 }
@@ -738,7 +738,7 @@ export default function ExerciseDetailScreen() {
                           ) : (
                             <View style={{ flexDirection: 'row' }}>
                               <TouchableOpacity
-                                onPress={() => handleVote(dispute.id, true)}
+                                onPress={() => handleVote(dispute.id, 'FAKE')}
                                 disabled={isVoting}
                                 style={{
                                   flex: 1,
@@ -755,7 +755,7 @@ export default function ExerciseDetailScreen() {
                                 </Text>
                               </TouchableOpacity>
                               <TouchableOpacity
-                                onPress={() => handleVote(dispute.id, false)}
+                                onPress={() => handleVote(dispute.id, 'REAL')}
                                 disabled={isVoting}
                                 style={{
                                   flex: 1,

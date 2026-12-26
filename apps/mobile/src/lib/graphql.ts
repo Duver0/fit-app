@@ -224,8 +224,8 @@ export const CREATE_DISPUTE_MUTATION = gql`
 `
 
 export const VOTE_DISPUTE_MUTATION = gql`
-  mutation VoteOnDispute($disputeId: String!, $vote: Boolean!) {
-    voteOnDispute(disputeId: $disputeId, vote: $vote) {
+  mutation VoteDispute($input: VoteDisputeInput!) {
+    voteDispute(input: $input) {
       id
       status
     }
@@ -765,10 +765,7 @@ export const SWAP_ROUTINE_DAYS_MUTATION = gql`
 
 export const DELETE_ROUTINE_DAY_MUTATION = gql`
   mutation DeleteRoutineDay($dayOfWeek: Int!) {
-    deleteRoutineDay(dayOfWeek: $dayOfWeek) {
-      id
-      dayOfWeek
-    }
+    deleteRoutineDay(dayOfWeek: $dayOfWeek)
   }
 `
 
