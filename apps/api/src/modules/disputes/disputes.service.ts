@@ -38,7 +38,7 @@ export class DisputesService {
         expiresAt,
         disputedValue: record.value,
       },
-      include: { performance: true, initiator: true, votes: true },
+      include: { performance: true, initiator: true, votes: { include: { user: true } } },
     })
 
     return dispute
@@ -84,7 +84,7 @@ export class DisputesService {
 
     const updatedDispute = await this.prisma.dispute.findUnique({
       where: { id: disputeId },
-      include: { votes: true, performance: true, initiator: true },
+      include: { votes: { include: { user: true } }, performance: true, initiator: true },
     })
 
     return updatedDispute
@@ -102,7 +102,7 @@ export class DisputesService {
     const updated = await this.prisma.dispute.update({
       where: { id: disputeId },
       data: { status: 'CANCELLED', resolvedAt: new Date(), cancelledAt: new Date(), cancelledById: userId },
-      include: { votes: true, performance: true, initiator: true },
+      include: { votes: { include: { user: true } }, performance: true, initiator: true },
     })
 
     return updated
@@ -165,7 +165,7 @@ export class DisputesService {
   async findByPerformance(performanceId: string) {
     return this.prisma.dispute.findMany({
       where: { performanceId },
-      include: { votes: true, initiator: true, performance: true },
+      include: { votes: { include: { user: true } }, initiator: true, performance: true },
     })
   }
 
@@ -177,7 +177,7 @@ export class DisputesService {
           { votes: { some: { userId } } },
         ],
       },
-      include: { votes: true, initiator: true, performance: { include: { exercise: true } } },
+      include: { votes: { include: { user: true } }, initiator: true, performance: { include: { exercise: true } } },
     })
   }
 
