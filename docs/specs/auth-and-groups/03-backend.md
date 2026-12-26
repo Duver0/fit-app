@@ -94,9 +94,9 @@ apps/api/src/modules/
 3. Comparar password con bcrypt.
 4. Generar JWT y devolver.
 
-### loginWithEmailOnly(email: string): AuthPayload
-1. Buscar `User` por `email`.
-2. Si existe → generar JWT y devolver (útil para desarrollo/testing).
+### refreshSession(userId: string): AuthPayload
+1. Requiere un JWT vigente (GqlAuthGuard).
+2. Generar un JWT nuevo (30 días) y devolver. El cliente lo pide si su token tiene más de 1 día.
 
 ### validateUser(payload: JwtPayload): User
 1. Buscar `User` por `auth0Id` del payload.

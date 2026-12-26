@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from 'react'
-import { View, Text, TouchableOpacity } from 'react-native'
+import { AppState, View, Text, TouchableOpacity } from 'react-native'
 import { Stack } from 'expo-router'
 import { StatusBar } from 'expo-status-bar'
 import { SafeAreaProvider } from 'react-native-safe-area-context'
@@ -7,6 +7,7 @@ import { ApolloProvider, useQuery } from '@apollo/client'
 import { ThemeProvider } from '../src/theme/ThemeProvider'
 import { client } from '../src/lib/apollo'
 import { ME_QUERY } from '../src/lib/graphql'
+import { renewSessionIfNeeded } from '../src/lib/session'
 import { useAuthStore } from '../src/stores/authStore'
 import { ToastContainer } from '../src/components/ui/Toast'
 import { patchHistoryForBasePath } from '../src/lib/historyPatch'
@@ -26,6 +27,16 @@ function UserSync() {
   useEffect(() => {
     if (meData?.me) updateUser(meData.me)
   }, [meData, updateUser])
+
+  // Renueva el token al abrir la app y cada vez que vuelve al primer plano.
+  useEffect(() => {
+    if (!isAuthenticated) return
+    renewSessionIfNeeded()
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') renewSessionIfNeeded()
+    })
+    return () => subscription.remove()
+  }, [isAuthenticated])
   return null
 }
 

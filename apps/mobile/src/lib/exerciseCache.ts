@@ -1,5 +1,6 @@
 import { RANKING_QUERY, MY_PERFORMANCE_QUERY, GROUP_QUERY } from './graphql'
 import { client } from './apollo'
+import { useAuthStore } from '../stores/authStore'
 
 interface RankingShape {
   items: any[]
@@ -12,6 +13,13 @@ interface RankingShape {
 // Evita el "reload" y el skeleton al volver a un ejercicio recién visto.
 const rankingCache = new Map<string, { data: RankingShape; at: number }>()
 const perfCache = new Map<string, { data: any | null; at: number }>()
+
+useAuthStore.subscribe((state, prev) => {
+  if (prev.token && !state.token) {
+    rankingCache.clear()
+    perfCache.clear()
+  }
+})
 
 const TTL_MS = 5 * 60 * 1000 // 5 minutos
 

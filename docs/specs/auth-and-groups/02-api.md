@@ -35,7 +35,7 @@ input LoginInput {
 extend type Mutation {
   register(input: RegisterInput!): AuthPayload!
   login(input: LoginInput!): AuthPayload!
-  loginWithEmailOnly(email: String!): AuthPayload!
+  refreshSession: AuthPayload!
 }
 ```
 

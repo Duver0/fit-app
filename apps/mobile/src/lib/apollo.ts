@@ -26,6 +26,33 @@ const authLink = setContext((_, { headers }) => {
 })
 
 // ---------------------------------------------------------------------------
+// Sesión vencida — el backend responde UNAUTHENTICATED (o HTTP 401). Se cierra
+// la sesión local y (app)/_layout redirige solo al login.
+// ---------------------------------------------------------------------------
+function isSessionExpired(
+  graphQLErrors?: ReadonlyArray<{ extensions?: Record<string, unknown> }>,
+  networkError?: unknown,
+) {
+  return (
+    !!graphQLErrors?.some((e) => e.extensions?.code === 'UNAUTHENTICATED') ||
+    (networkError as { statusCode?: number } | null | undefined)?.statusCode === 401
+  )
+}
+
+function handleSessionExpired(sentAuthorization?: string) {
+  const { token, clearAuth } = useAuthStore.getState()
+  // Solo cuenta si el token rechazado sigue siendo el actual: así se ignoran
+  // un login con clave incorrecta (sin token), las respuestas atrasadas de una
+  // sesión anterior y los rechazos repetidos de varias consultas en paralelo.
+  if (!token || sentAuthorization !== `Bearer ${token}`) return
+  clearAuth()
+  useUIStore.getState().addToast({
+    message: 'Tu sesión venció. Inicia sesión de nuevo.',
+    type: 'info',
+  })
+}
+
+// ---------------------------------------------------------------------------
 // Error link — solo para errores de red (los GraphQL los maneja cada
 // componente con toast). Los errores de red no siempre lanzan excepción
 // en el componente, así que ésta es la única forma de atraparlos.
@@ -33,7 +60,11 @@ const authLink = setContext((_, { headers }) => {
 // con decenas de toasts idénticos.
 // ---------------------------------------------------------------------------
 let lastNetworkToastAt = 0
-const errorLink = onError(({ networkError }) => {
+const errorLink = onError(({ graphQLErrors, networkError, operation }) => {
+  if (isSessionExpired(graphQLErrors, networkError)) {
+    handleSessionExpired(operation.getContext().headers?.authorization)
+    return
+  }
   if (networkError) {
     const now = Date.now()
     if (now - lastNetworkToastAt > 5000) {
@@ -51,6 +82,16 @@ export const client = new ApolloClient({
   link: from([errorLink, authLink, httpLink]),
   cache: new InMemoryCache(),
   defaultOptions: {
-    watchQuery: { fetchPolicy: 'cache-and-network' },
+    watchQuery: {
+      fetchPolicy: 'cache-and-network',
+      // No consultar al servidor mientras la pestaña/PWA está en segundo plano.
+      skipPollAttempt: () => typeof document !== 'undefined' && document.hidden === true,
+    },
   },
+})
+
+// Al cerrar sesión (manual o por vencimiento) se borra la caché, para que otra
+// cuenta en el mismo dispositivo no vea datos de la anterior.
+useAuthStore.subscribe((state, prev) => {
+  if (prev.token && !state.token) client.clearStore().catch(() => {})
 })

@@ -38,10 +38,12 @@ export async function resolveExpiredDisputes(
 
   for (const dispute of expired) {
     const membersCount = await prisma.groupMember.count({
-      where: { groupId: dispute.performance.groupId },
+      where: { groupId: dispute.performance.groupId, isActive: true },
     })
 
-    const approveVotes = dispute.votes.filter((v: any) => v.vote).length
+    // Solo FAKE apoya la disputa. `vote` es un enum (REAL | FAKE): ambos valores
+    // son strings, así que evaluarlo como booleano contaba también los REAL.
+    const approveVotes = dispute.votes.filter((v) => v.vote === 'FAKE').length
     const percentage = membersCount > 0 ? (approveVotes / membersCount) * 100 : 0
 
     if (percentage >= 51) {

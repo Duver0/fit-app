@@ -68,10 +68,9 @@ export class AuthService {
     return this.generateToken(user)
   }
 
-  async loginWithEmailOnly(email: string) {
-    const user = await this.prisma.user.findUnique({ where: { email } })
+  async refreshSession(userId: string) {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } })
     if (!user) throw new UnauthorizedException()
     return this.generateToken(user)
   }
-
 }

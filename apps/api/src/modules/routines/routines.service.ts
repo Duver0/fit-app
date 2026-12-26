@@ -61,26 +61,7 @@ export class RoutinesService {
       orderBy: { dayOfWeek: 'asc' },
     })
 
-    // Attach myPerformance for each exercise
-    return Promise.all(
-      days.map(async (day) => ({
-        ...day,
-        exercises: await Promise.all(
-          day.exercises.map(async (re) => ({
-            ...re,
-            myPerformance: await this.prisma.performanceRecord.findUnique({
-              where: {
-                exerciseId_userId_groupId: {
-                  exerciseId: re.exerciseId,
-                  userId,
-                  groupId: re.exercise.groupId,
-                },
-              },
-            }),
-          })),
-        ),
-      })),
-    )
+    return this.attachMyPerformance(userId, days)
   }
 
   async getRoutineDay(userId: string, dayOfWeek: number) {
@@ -102,23 +83,33 @@ export class RoutinesService {
 
     if (!day) return null
 
-    return {
+    const [withPerformance] = await this.attachMyPerformance(userId, [day])
+    return withPerformance
+  }
+
+  /**
+   * Adjunta la marca del usuario a cada ejercicio con UNA sola consulta,
+   * en lugar de una por ejercicio (N+1).
+   */
+  private async attachMyPerformance<
+    E extends { exerciseId: string; exercise: { groupId: string } },
+    D extends { exercises: E[] },
+  >(userId: string, days: D[]) {
+    const exerciseIds = [...new Set(days.flatMap((d) => d.exercises.map((e) => e.exerciseId)))]
+    const performances = exerciseIds.length
+      ? await this.prisma.performanceRecord.findMany({
+          where: { userId, exerciseId: { in: exerciseIds } },
+        })
+      : []
+    const byKey = new Map(performances.map((p) => [`${p.exerciseId}:${p.groupId}`, p]))
+
+    return days.map((day) => ({
       ...day,
-      exercises: await Promise.all(
-        day.exercises.map(async (re) => ({
-          ...re,
-          myPerformance: await this.prisma.performanceRecord.findUnique({
-            where: {
-              exerciseId_userId_groupId: {
-                exerciseId: re.exerciseId,
-                userId,
-                groupId: re.exercise.groupId,
-              },
-            },
-          }),
-        })),
-      ),
-    }
+      exercises: day.exercises.map((re) => ({
+        ...re,
+        myPerformance: byKey.get(`${re.exerciseId}:${re.exercise.groupId}`) ?? null,
+      })),
+    }))
   }
 
   async addExerciseToDay(userId: string, dayOfWeek: number, exerciseId: string) {
