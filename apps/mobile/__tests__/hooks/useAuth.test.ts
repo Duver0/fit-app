@@ -7,11 +7,24 @@ import { useAuthStore, type User } from '../../src/stores/authStore'
 vi.mock('@apollo/client', () => ({
   useQuery: vi.fn(),
   useMutation: vi.fn(),
-  gql: vi.fn(() => 'mocked_gql'),
+  gql: (source: TemplateStringsArray) => source.join(''),
 }))
 
 // Import the mocked module to access mock functions
 import { useMutation } from '@apollo/client'
+
+// Responde según la mutation pedida, no por orden de llamada: el hook se vuelve
+// a renderizar al cambiar la sesión y pide las mutations otra vez.
+function mockMutations(
+  login: unknown,
+  register: unknown,
+  loading = { login: false, register: false },
+) {
+  vi.mocked(useMutation).mockImplementation(((doc: unknown) =>
+    String(doc).includes('mutation Login')
+      ? [login, { loading: loading.login }]
+      : [register, { loading: loading.register }]) as any)
+}
 
 const mockUser: User = {
   id: 'user-1',
@@ -51,9 +64,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn().mockResolvedValue(mockLoginData)
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -77,9 +88,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn().mockRejectedValue(new Error('Invalid credentials'))
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -98,9 +107,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn().mockResolvedValue({ data: { login: undefined } })
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -119,9 +126,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn()
       const mockRegisterMutation = vi.fn().mockResolvedValue(mockRegisterData)
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -152,9 +157,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn()
       const mockRegisterMutation = vi.fn().mockResolvedValue(mockRegisterData)
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -182,9 +185,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn().mockResolvedValue(mockLoginData)
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
 
@@ -211,9 +212,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn()
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: true }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation, { login: true, register: false })
 
       const { result } = renderHook(() => useAuth())
       expect(result.current.isLoading).toBe(true)
@@ -223,9 +222,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn()
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: true }])
+      mockMutations(mockLoginMutation, mockRegisterMutation, { login: false, register: true })
 
       const { result } = renderHook(() => useAuth())
       expect(result.current.isLoading).toBe(true)
@@ -235,9 +232,7 @@ describe('useAuth', () => {
       const mockLoginMutation = vi.fn()
       const mockRegisterMutation = vi.fn()
 
-      vi.mocked(useMutation)
-        .mockReturnValueOnce([mockLoginMutation, { loading: false }])
-        .mockReturnValueOnce([mockRegisterMutation, { loading: false }])
+      mockMutations(mockLoginMutation, mockRegisterMutation)
 
       const { result } = renderHook(() => useAuth())
       expect(result.current.isLoading).toBe(false)

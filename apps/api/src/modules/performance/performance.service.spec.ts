@@ -1,12 +1,14 @@
 import { Test, TestingModule } from '@nestjs/testing'
 import { PerformanceService } from './performance.service'
 import { PrismaService } from '../../prisma/prisma.service'
+import { EventEmitter2 } from '@nestjs/event-emitter'
 import { ForbiddenException, NotFoundException } from '@nestjs/common'
 import { ExerciseUnit, GroupMemberRole } from '@prisma/client'
 
 describe('PerformanceService', () => {
   let service: PerformanceService
   let prisma: PrismaService
+  let events: EventEmitter2
 
   const mockExercise = {
     id: 'exercise-1',
@@ -62,11 +64,13 @@ describe('PerformanceService', () => {
             },
           },
         },
+        { provide: EventEmitter2, useValue: { emit: jest.fn() } },
       ],
     }).compile()
 
     service = module.get<PerformanceService>(PerformanceService)
     prisma = module.get<PrismaService>(PrismaService)
+    events = module.get<EventEmitter2>(EventEmitter2)
   })
 
   describe('upsert', () => {
@@ -78,6 +82,10 @@ describe('PerformanceService', () => {
 
       const result = await service.upsert('user-2', { exerciseId: 'exercise-1', value: 100 })
       expect(result).toEqual(mockRecord)
+      expect(events.emit).toHaveBeenCalledWith(
+        'performance.updated',
+        expect.objectContaining({ userId: 'user-2', exerciseId: 'exercise-1', value: 100 }),
+      )
     })
 
     it('should update existing record', async () => {

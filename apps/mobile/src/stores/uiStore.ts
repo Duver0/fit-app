@@ -15,11 +15,15 @@ interface UIState {
   setGlobalLoading: (val: boolean) => void
 }
 
+// Contador y no Date.now(): dos toasts en el mismo milisegundo compartían id y
+// al cerrar uno se cerraban ambos.
+let nextToastId = 0
+
 export const useUIStore = create<UIState>((set) => ({
   toasts: [],
   addToast: (toast) =>
     set(state => ({
-      toasts: [...state.toasts, { ...toast, id: Date.now().toString() }],
+      toasts: [...state.toasts, { ...toast, id: String(++nextToastId) }],
     })),
   removeToast: (id) =>
     set(state => ({ toasts: state.toasts.filter(t => t.id !== id) })),

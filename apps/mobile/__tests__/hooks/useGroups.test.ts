@@ -35,6 +35,8 @@ const mockGroups = [
 describe('useGroups', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // El hook también usa useMutation; cada prueba puede reemplazar este valor.
+    vi.mocked(useMutation).mockReturnValue([vi.fn(), { loading: false }] as any)
   })
 
   describe('query states', () => {
