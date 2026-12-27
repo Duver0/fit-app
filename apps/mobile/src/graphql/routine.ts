@@ -177,6 +177,16 @@ export const DELETE_ROUTINE_DAY_MUTATION = gql`
   }
 `
 
+export const IMPORT_ROUTINE_MUTATION = gql`
+  mutation ImportRoutine($days: [ImportRoutineDayInput!]!) {
+    importRoutine(days: $days) {
+      id
+      dayOfWeek
+      name
+    }
+  }
+`
+
 export const MY_EXERCISES_FOR_ROUTINE_QUERY = gql`
   query MyExercisesForRoutine {
     myExercisesForRoutine {

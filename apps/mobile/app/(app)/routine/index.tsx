@@ -9,6 +9,7 @@ import ScreenHeader from '@/components/ui/ScreenHeader'
 import { Skeleton } from '@/components/ui/Skeleton'
 import { ErrorState } from '@/components/ui/ErrorState'
 import { AvatarStack } from '@/components/ui/AvatarStack'
+import { RoutineFileSheet } from '@/components/routine/RoutineFileSheet'
 import { DAY_NAMES, DayOfWeek, getTodayDayOfWeek } from '@/utils/dayHelpers'
 
 interface RoutineExercise {
@@ -34,6 +35,7 @@ export default function RoutineIndexScreen() {
   const { colors } = useTheme()
   const { data, loading, error, refetch } = useQuery(MY_ROUTINE_DAYS_QUERY)
   const [refreshing, setRefreshing] = useState(false)
+  const [filesOpen, setFilesOpen] = useState(false)
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true)
@@ -84,7 +86,20 @@ export default function RoutineIndexScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScreenHeader title="Mi rutina" showBack={false} />
+      <ScreenHeader
+        title="Mi rutina"
+        showBack={false}
+        rightAction={
+          <TouchableOpacity
+            onPress={() => setFilesOpen(true)}
+            accessibilityRole="button"
+            accessibilityLabel="Exportar e importar rutina"
+            style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Ionicons name="swap-vertical" size={24} color={colors.text} />
+          </TouchableOpacity>
+        }
+      />
 
       <ScrollView
         contentContainerStyle={{ padding: 16, paddingBottom: 32 }}
@@ -194,6 +209,8 @@ export default function RoutineIndexScreen() {
           )
         })}
       </ScrollView>
+
+      <RoutineFileSheet visible={filesOpen} onClose={() => setFilesOpen(false)} />
     </View>
   )
 }
