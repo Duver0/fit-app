@@ -4,7 +4,6 @@ import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { MarkText } from '@/components/routine/MarkText'
 import { useLadderMark } from '@/hooks/useLadderMark'
 import { formatNumber } from '@/utils/format'
-import { ladderReps } from '@/utils/ladder'
 import { useTheme } from '@/theme/ThemeProvider'
 
 interface DayExerciseCardProps {
@@ -32,8 +31,8 @@ export function DayExerciseCard({
   onEditMark,
 }: DayExerciseCardProps) {
   const { colors } = useTheme()
-  const { ladder, mark } = useLadderMark(item.exercise)
-  const hasMark = ladder ? !!mark : !!item.myPerformance?.value
+  const { mark } = useLadderMark(item.exercise)
+  const hasMark = !!mark || !!item.myPerformance?.value
   const groupName: string | null = item.group?.name ?? item.exercise?.group?.name ?? null
 
   return (
@@ -55,13 +54,12 @@ export function DayExerciseCard({
             {item.exercise.name}
           </Text>
           <View style={{ marginTop: 4 }}>
-            {ladder ? (
-              <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 16 }}>
-                <Text style={{ color: colors.primaryText, fontWeight: '800' }}>{mark ? `↗ ${mark.topStep}` : '↗ escalera'}</Text>
-                {mark ? ' · ' : ''}
-                {mark ? <Text style={{ color: colors.text, fontWeight: '700' }}>{ladderReps(mark.topStep)}</Text> : null}
-                {mark ? ' reps' : ''}
-                {mark?.weight ? ` × ${formatNumber(mark.weight)} kg` : ''}
+            {mark ? (
+              <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 16 }}>
+                <Text style={{ color: colors.primaryText, fontWeight: '800' }}>
+                  {mark.weight ? `↗ ${mark.topStep}` : `↗ escalón ${mark.topStep}`}
+                </Text>
+                {mark.weight ? ` × ${formatNumber(mark.weight)} kg` : ''}
               </Text>
             ) : (
               <MarkText
