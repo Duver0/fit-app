@@ -1,30 +1,15 @@
-import { useState, useRef, useEffect } from 'react'
-import {
-  View,
-  Text,
-  TextInput,
-  TouchableOpacity,
-  ActivityIndicator,
-  Pressable,
-} from 'react-native'
-import { useTheme } from '@/theme/ThemeProvider'
+import { useEffect, useState } from 'react'
+import { ActivityIndicator, Text, TextInput, TouchableOpacity, View } from 'react-native'
+import { PlateLoader } from '@/components/exercises/PlateLoader'
+import { RulerInput, type RulerScale } from '@/components/exercises/RulerInput'
 import BottomSheetModal from '@/components/ui/BottomSheetModal'
-import { NumberSpinner } from '@/components/ui/NumberSpinner'
-import { formatNumber, parseDecimal, toInputValue } from '@/utils/format'
-import { KG_TO_LB, UNIT_LABELS } from '@/constants/units'
+import { UNIT_LABELS } from '@/constants/units'
+import { useMarkInputStore } from '@/stores/markInputStore'
+import { useUIStore } from '@/stores/uiStore'
+import { useTheme } from '@/theme/ThemeProvider'
+import { formatNumber, parseDecimal } from '@/utils/format'
+import { BARS, fromKg, guessUnit, toKg, usuallyUsesBar, weightPlates, type WeightUnit } from '@/utils/plates'
 
-// ── Conversion helpers ────────────────────────────────────────────────
-function kgToLbText(kg: number): string {
-  return formatNumber(kg * KG_TO_LB, 1)
-}
-
-/** Escribir en un campo actualiza el otro; vaciarlo vacía ambos. */
-function convert(text: string, factor: number, decimals: number): string {
-  const value = parseDecimal(text)
-  return value > 0 ? formatNumber(value * factor, decimals) : ''
-}
-
-// ── Types ─────────────────────────────────────────────────────────────
 export type UpsertMarkData =
   | { kind: 'REPS_AND_WEIGHT'; reps: number; weight: number }
   | { kind: 'KG'; value: number }
@@ -33,8 +18,11 @@ export type UpsertMarkData =
 type Props = {
   visible: boolean
   onClose: () => void
-  /** El formulario sigue abierto hasta que quien lo usa ponga `visible` en false. */
-  onSave: (data: UpsertMarkData) => void
+  /**
+   * Devuelve true si se guardó. El formulario sigue abierto hasta que quien lo
+   * usa ponga `visible` en false.
+   */
+  onSave: (data: UpsertMarkData) => Promise<boolean>
   unit: string
   exerciseName: string
   /** Marca actual, para partir de ella */
@@ -42,7 +30,42 @@ type Props = {
   isSaving?: boolean
 }
 
-// ── Component ─────────────────────────────────────────────────────────
+const WEIGHT_NAMES: Record<WeightUnit, string> = { kg: 'kilogramos', lb: 'libras' }
+const WEIGHT_UNITS: readonly WeightUnit[] = ['kg', 'lb']
+
+/** Regla de cada unidad. A mano se puede escribir cualquier valor intermedio. */
+const SCALES: Record<string, RulerScale> = {
+  REPS: { min: 1, max: 300, step: 1, major: 5 },
+  SEC: { min: 1, max: 3600, step: 1, major: 10 },
+  MIN: { min: 0.5, max: 300, step: 0.5, major: 10 },
+  M: { min: 5, max: 50000, step: 5, major: 10 },
+}
+
+function Choice({ label, selected, onPress }: { label: string; selected: boolean; onPress: () => void }) {
+  const { colors } = useTheme()
+  return (
+    <TouchableOpacity
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected }}
+      accessibilityLabel={label}
+      style={{
+        minHeight: 44,
+        paddingHorizontal: 12,
+        borderRadius: 22,
+        justifyContent: 'center',
+        borderWidth: 1,
+        borderColor: selected ? colors.primary : colors.border,
+        backgroundColor: selected ? colors.primary : colors.background,
+      }}
+    >
+      <Text style={{ color: selected ? colors.onColor : colors.textSecondary, fontSize: 14, fontWeight: '600' }}>
+        {label}
+      </Text>
+    </TouchableOpacity>
+  )
+}
+
 export default function UpsertMarkModal({
   visible,
   onClose,
@@ -53,207 +76,233 @@ export default function UpsertMarkModal({
   isSaving = false,
 }: Props) {
   const { colors } = useTheme()
+  const store = useMarkInputStore()
+  const celebrate = useUIStore((s) => s.celebrateRecord)
+
+  const withReps = unit === 'REPS_AND_WEIGHT'
+  const isWeight = withReps || unit === 'KG'
+  const currentAmount = withReps ? current?.weight : current?.value
+  const currentReps = current?.reps
 
   const [reps, setReps] = useState('')
-  // Un solo par de campos: el peso, o el valor si la unidad es simple.
-  const [amount, setAmount] = useState('')
-  const [amountLb, setAmountLb] = useState('')
+  const [weightUnit, setWeightUnit] = useState<WeightUnit>('kg')
+  const [barIndex, setBarIndex] = useState(0)
+  /** Lo que se guarda: kilos si es peso, o el valor en la unidad del ejercicio. */
+  const [amount, setAmount] = useState(0)
+  /** Lo que se ve y se escribe, en la unidad elegida. */
+  const [text, setText] = useState('')
   const [error, setError] = useState('')
 
-  const currentAmount = unit === 'REPS_AND_WEIGHT' ? current?.weight : current?.value
-  const currentReps = current?.reps
+  const show = (value: number, inUnit: WeightUnit) => {
+    const shown = isWeight ? fromKg(value, inUnit) : value
+    return shown > 0 ? formatNumber(shown, 3) : ''
+  }
 
   // Cada vez que se abre parte de la marca actual, aunque antes se haya cancelado.
   useEffect(() => {
     if (!visible) return
+    const startUnit = store.units[exerciseName] ?? guessUnit(currentAmount, store.unit)
+    const noBar = BARS[startUnit].length - 1
+    const preferred = store.bars[exerciseName] ?? (usuallyUsesBar(exerciseName) ? 0 : noBar)
+    const start = currentAmount ?? 0
+    // Una marca menor que la barra vacía no pudo hacerse con ella.
+    const tooLight = start > 0 && fromKg(start, startUnit) < BARS[startUnit][preferred]
+    const bar = tooLight ? noBar : preferred
+    const amountAtStart = start > 0 ? start : isWeight ? toKg(BARS[startUnit][bar], startUnit) : 0
+
     setReps(currentReps ? String(currentReps) : '')
-    setAmount(toInputValue(currentAmount))
-    setAmountLb(currentAmount ? kgToLbText(currentAmount) : '')
+    setWeightUnit(startUnit)
+    setBarIndex(bar)
+    setAmount(amountAtStart)
+    setText(show(amountAtStart, startUnit))
     setError('')
   }, [visible, currentReps, currentAmount])
 
-  // Focus state for kg/lb inputs
-  const [kgFocused, setKgFocused] = useState(false)
-  const [lbFocused, setLbFocused] = useState(false)
-  const kgRef = useRef<TextInput>(null)
-  const lbRef = useRef<TextInput>(null)
+  const plateSet = weightPlates(weightUnit, BARS[weightUnit][barIndex])
+  const shownValue = parseDecimal(text) || 0
 
-  const handleSave = () => {
-    const value = parseDecimal(amount)
-    if (unit === 'REPS_AND_WEIGHT') {
-      const r = parseInt(reps, 10)
-      if (!(r >= 1)) return setError('Escribe cuántas repeticiones hiciste')
-      if (!(value > 0)) return setError('Escribe el peso, por ejemplo 52,5')
-      return onSave({ kind: 'REPS_AND_WEIGHT', reps: r, weight: value })
+  const update = (value: number, shownText: string) => {
+    setAmount(isWeight ? toKg(value, weightUnit) : value)
+    setText(shownText)
+    setError('')
+  }
+  const handleType = (typed: string) => {
+    const value = parseDecimal(typed) || 0
+    update(value, typed)
+    // Por debajo de la barra vacía: solo puede ser peso sin barra.
+    if (isWeight && value > 0 && value < plateSet.bar && typed.length >= String(plateSet.bar).length) {
+      setBarIndex(BARS[weightUnit].length - 1)
     }
-    if (!(value > 0)) return setError('Escribe un número mayor que 0')
-    onSave({ kind: unit === 'KG' ? 'KG' : 'SIMPLE', value })
+  }
+  const handleUnit = (next: WeightUnit) => {
+    setWeightUnit(next)
+    setText(show(amount, next))
+    store.setUnit(exerciseName, next)
+  }
+  const handleBar = (index: number) => {
+    const bar = BARS[weightUnit][index]
+    setBarIndex(index)
+    store.setBar(exerciseName, index)
+    if (shownValue < bar) update(bar, formatNumber(bar))
   }
 
-  // ── Reusable kg/lb input row ─────────────────────────────────────
-  const renderKgLbInputs = () => (
-    <View style={{ flexDirection: 'row', gap: 12, marginBottom: 20 }}>
-      <Pressable
-        onPress={() => kgRef.current?.focus()}
-        style={{
-          flex: 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.background,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: kgFocused ? colors.primaryText : colors.border,
-          overflow: 'hidden',
-        }}
-      >
-        <TextInput
-          ref={kgRef}
-          value={amount}
-          onChangeText={(t) => {
-            setAmount(t)
-            setAmountLb(convert(t, KG_TO_LB, 1))
-            setError('')
-          }}
-          placeholder="50"
-          placeholderTextColor={colors.textSecondary}
-          keyboardType="decimal-pad"
-          maxLength={7}
-          accessibilityLabel="Peso en kilogramos"
-          onFocus={() => setKgFocused(true)}
-          onBlur={() => setKgFocused(false)}
-          underlineColorAndroid="transparent"
-          style={{
-            flex: 1,
-            color: colors.text,
-            fontSize: 22,
-            textAlign: 'center',
-            paddingVertical: 14,
-            minWidth: 0,
-            // @ts-ignore — outlineStyle soportado por RN Web
-            outlineStyle: 'none',
-          }}
-        />
-        <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: '900', paddingRight: 4, marginRight: 4 }}>
-          kg
-        </Text>
-      </Pressable>
-      <Pressable
-        onPress={() => lbRef.current?.focus()}
-        style={{
-          flex: 1,
-          flexDirection: 'row',
-          alignItems: 'center',
-          backgroundColor: colors.background,
-          borderRadius: 12,
-          borderWidth: 1,
-          borderColor: lbFocused ? colors.primaryText : colors.border,
-          overflow: 'hidden',
-        }}
-      >
-        <TextInput
-          ref={lbRef}
-          value={amountLb}
-          onChangeText={(t) => {
-            setAmountLb(t)
-            setAmount(convert(t, 1 / KG_TO_LB, 3))
-            setError('')
-          }}
-          placeholder="110"
-          placeholderTextColor={colors.textSecondary}
-          keyboardType="decimal-pad"
-          maxLength={7}
-          accessibilityLabel="Peso en libras"
-          onFocus={() => setLbFocused(true)}
-          onBlur={() => setLbFocused(false)}
-          underlineColorAndroid="transparent"
-          style={{
-            flex: 1,
-            color: colors.text,
-            fontSize: 22,
-            textAlign: 'center',
-            paddingVertical: 14,
-            minWidth: 0,
-            // @ts-ignore — outlineStyle soportado por RN Web
-            outlineStyle: 'none',
-          }}
-        />
-        <Text style={{ color: colors.textSecondary, fontSize: 15, fontWeight: '900', paddingRight: 4, marginRight: 4 }}>
-          lb
-        </Text>
-      </Pressable>
-    </View>
+  // Con reps + peso se compite por puntos, igual que en el ranking.
+  const repsValue = parseInt(reps, 10) || 0
+  const score = withReps ? repsValue * amount : amount
+  const best = withReps ? (currentReps ?? 0) * (currentAmount ?? 0) : currentAmount ?? 0
+  const difference = score - best
+  const isRecord = best > 0 && difference > 0.05
+  const describe = (value: number) =>
+    withReps
+      ? `${formatNumber(value, 0)} pts`
+      : isWeight
+      ? `${formatNumber(fromKg(value, weightUnit))} ${weightUnit}`
+      : `${formatNumber(value, 1)} ${UNIT_LABELS[unit] ?? unit}`
+  const comparison =
+    best <= 0 || score <= 0
+      ? ''
+      : isRecord
+      ? `¡Récord! +${describe(difference)}`
+      : difference < -0.05
+      ? `A ${describe(-difference)} de tu marca`
+      : 'Igual que tu marca'
+  const equivalent = isWeight && amount > 0
+    ? `= ${formatNumber(fromKg(amount, weightUnit === 'kg' ? 'lb' : 'kg'))} ${weightUnit === 'kg' ? 'lb' : 'kg'}`
+    : unit === 'SEC' && shownValue >= 60
+    ? `= ${Math.floor(shownValue / 60)}:${String(Math.round(shownValue % 60)).padStart(2, '0')} min`
+    : ''
+
+  const handleSave = async () => {
+    if (withReps && repsValue < 1) return setError('Escribe cuántas repeticiones hiciste')
+    if (!(amount > 0)) return setError(isWeight ? 'Pon algún disco o escribe el peso' : 'Mueve la regla o escribe tu marca')
+    const saved = await onSave(
+      withReps
+        ? { kind: 'REPS_AND_WEIGHT', reps: repsValue, weight: amount }
+        : { kind: unit === 'KG' ? 'KG' : 'SIMPLE', value: amount },
+    )
+    if (saved && isRecord) celebrate(`${exerciseName}: +${describe(difference)}`)
+  }
+
+  const status = (
+    <Text style={{ textAlign: 'center', fontSize: 14, marginTop: 4, minHeight: 20, color: colors.textSecondary }}>
+      {equivalent}
+      {equivalent && comparison ? '  ·  ' : ''}
+      <Text style={isRecord ? { color: colors.primaryText, fontWeight: '800' } : undefined}>{comparison}</Text>
+    </Text>
   )
 
-  // ── Render ────────────────────────────────────────────────────────
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
-      <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text, marginBottom: 4 }}>
+      <Text style={{ fontSize: 18, fontWeight: 'bold', color: colors.text }}>
         {current?.value ? 'Actualizar marca' : 'Registrar marca'}
       </Text>
-      <Text style={{ color: colors.textSecondary, fontSize: 14, marginBottom: 20 }}>
-        {exerciseName}
-      </Text>
+      <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 2, marginBottom: 14 }}>{exerciseName}</Text>
 
-      {unit === 'REPS_AND_WEIGHT' ? (
-        <>
-          <Text style={{ textAlign: 'center', color: colors.textSecondary, fontSize: 13, marginBottom: 6 }}>
-            Repeticiones
-          </Text>
-          <NumberSpinner
+      {withReps && (
+        <View style={{ marginBottom: 14 }}>
+          <RulerInput
             value={reps}
             onChange={(t) => {
-              setReps(t)
+              setReps(t.replace(/\D/g, ''))
               setError('')
             }}
-            step={1}
-            min={1}
-            max={99}
-            decimals={0}
+            scale={SCALES.REPS}
             unit="reps"
             accessibilityLabel="Repeticiones"
+            best={currentReps}
           />
-          <View style={{ height: 20 }} />
-          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>
-            Peso
-          </Text>
-          {renderKgLbInputs()}
-        </>
-      ) : unit === 'KG' ? (
+        </View>
+      )}
+
+      {isWeight ? (
         <>
-          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>Peso</Text>
-          {renderKgLbInputs()}
+          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
+            <TextInput
+              value={text}
+              onChangeText={handleType}
+              placeholder="0"
+              placeholderTextColor={colors.textSecondary}
+              keyboardType="decimal-pad"
+              maxLength={7}
+              selectTextOnFocus
+              accessibilityLabel={`Peso en ${WEIGHT_NAMES[weightUnit]}`}
+              style={{
+                flex: 1,
+                minWidth: 0,
+                color: colors.text,
+                fontSize: 44,
+                fontWeight: '800',
+                textAlign: 'center',
+                padding: 0,
+                // @ts-ignore — outlineStyle soportado por RN Web
+                outlineStyle: 'none',
+              }}
+            />
+            <View
+              accessibilityRole="radiogroup"
+              accessibilityLabel="Unidad de peso"
+              style={{ flexDirection: 'row', backgroundColor: colors.background, borderRadius: 26, borderWidth: 1, borderColor: colors.border, padding: 3 }}
+            >
+              {WEIGHT_UNITS.map((option) => {
+                const selected = option === weightUnit
+                return (
+                  <TouchableOpacity
+                    key={option}
+                    onPress={() => handleUnit(option)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ selected }}
+                    accessibilityLabel={`Usar ${WEIGHT_NAMES[option]}`}
+                    style={{
+                      width: 58,
+                      height: 46,
+                      borderRadius: 23,
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      backgroundColor: selected ? colors.primary : 'transparent',
+                    }}
+                  >
+                    <Text style={{ fontSize: 18, fontWeight: '800', color: selected ? colors.onColor : colors.textSecondary }}>
+                      {option}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
+          </View>
+          {status}
+          <View style={{ flexDirection: 'row', gap: 6, justifyContent: 'center', marginTop: 8 }}>
+            {BARS[weightUnit].map((bar, i) => (
+              <Choice
+                key={i}
+                label={bar ? `Barra ${bar}` : 'Sin barra'}
+                selected={barIndex === i}
+                onPress={() => handleBar(i)}
+              />
+            ))}
+          </View>
+          <PlateLoader
+            total={shownValue}
+            onChange={(total) => update(total, total > 0 ? formatNumber(total, 3) : '')}
+            set={plateSet}
+            unitLabel={weightUnit}
+          />
         </>
       ) : (
         <>
-          <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>
-            Valor ({UNIT_LABELS[unit] || unit})
-          </Text>
-          <TextInput
-            value={amount}
-            onChangeText={(t) => {
-              setAmount(t)
-              setError('')
-            }}
+          <RulerInput
+            value={text}
+            onChange={handleType}
+            scale={SCALES[unit] ?? SCALES.REPS}
+            unit={UNIT_LABELS[unit] || unit}
             accessibilityLabel={`Valor en ${UNIT_LABELS[unit] || unit}`}
-            placeholder="Tu marca"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType="decimal-pad"
-            style={{
-              backgroundColor: colors.background,
-              color: colors.text,
-              borderRadius: 12,
-              padding: 16,
-              fontSize: 18,
-              marginBottom: 20,
-              borderWidth: 1,
-              borderColor: colors.border,
-            }}
+            best={currentAmount}
           />
+          {status}
         </>
       )}
 
       {error ? (
-        <Text accessibilityRole="alert" style={{ color: colors.errorText, fontSize: 14, marginBottom: 12 }}>
+        <Text accessibilityRole="alert" style={{ color: colors.errorText, fontSize: 14, marginTop: 10, textAlign: 'center' }}>
           {error}
         </Text>
       ) : null}
@@ -267,16 +316,14 @@ export default function UpsertMarkModal({
           borderRadius: 24,
           padding: 16,
           alignItems: 'center',
-          marginBottom: 8,
+          marginTop: 14,
           opacity: isSaving ? 0.6 : 1,
         }}
       >
         {isSaving ? (
-          <ActivityIndicator color="#1A1A1A" />
+          <ActivityIndicator color={colors.onColor} />
         ) : (
-          <Text style={{ color: '#1A1A1A', fontWeight: '600', fontSize: 16 }}>
-            Guardar marca
-          </Text>
+          <Text style={{ color: colors.onColor, fontWeight: '600', fontSize: 16 }}>Guardar marca</Text>
         )}
       </TouchableOpacity>
 
