@@ -6,6 +6,7 @@ import { CurrentUser } from '../../common/decorators/current-user.decorator'
 import { User } from '../../common/models/user.model'
 import { RoutineDay, RoutineExercise, ExerciseWithPerformance } from '../../common/models/routine.model'
 import { Group } from '../../common/models/group.model'
+import { ImportRoutineDayInput } from './routine.input'
 
 @Resolver(() => RoutineExercise)
 @UseGuards(GqlAuthGuard)
@@ -97,6 +98,16 @@ export class RoutinesResolver {
       fromDayOfWeek,
       toDayOfWeek,
     )
+  }
+
+  @Mutation(() => [RoutineDay], {
+    description: 'Reemplaza los días recibidos; los demás no se tocan.',
+  })
+  async importRoutine(
+    @CurrentUser() user: User,
+    @Args('days', { type: () => [ImportRoutineDayInput] }) days: ImportRoutineDayInput[],
+  ) {
+    return this.routinesService.importRoutine(user.id, days)
   }
 
   @Mutation(() => Boolean)

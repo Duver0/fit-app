@@ -905,4 +905,54 @@ describe('RoutinesService', () => {
       expect(prisma.routineDay.delete).not.toHaveBeenCalled()
     })
   })
+
+  describe('importRoutine', () => {
+    function mockTx() {
+      const tx = {
+        performanceRecord: { createMany: jest.fn() },
+        routineDay: { upsert: jest.fn().mockResolvedValue(mockDay) },
+        routineExercise: { deleteMany: jest.fn(), createMany: jest.fn() },
+      }
+      ;(prisma.$transaction as jest.Mock).mockImplementation(async (cb: any) => cb(tx))
+      ;(prisma.routineDay.findMany as jest.Mock).mockResolvedValue([])
+      return tx
+    }
+
+    beforeEach(() => {
+      ;(prisma.exercise as any).findMany = jest
+        .fn()
+        .mockResolvedValue([{ id: 'exercise-1', groupId: 'group-1' }])
+    })
+
+    it('reemplaza solo los días recibidos, sin duplicados y sin pisar marcas', async () => {
+      const tx = mockTx()
+
+      await service.importRoutine('user-1', [
+        { dayOfWeek: 1, name: 'Pecho', exerciseIds: ['exercise-1', 'exercise-1'] },
+      ])
+
+      expect(tx.performanceRecord.createMany).toHaveBeenCalledWith({
+        data: [{ exerciseId: 'exercise-1', groupId: 'group-1', userId: 'user-1', value: 0 }],
+        skipDuplicates: true,
+      })
+      expect(tx.routineDay.upsert).toHaveBeenCalledTimes(1)
+      expect(tx.routineExercise.deleteMany).toHaveBeenCalledWith({ where: { dayId: 'day-1' } })
+      expect(tx.routineExercise.createMany).toHaveBeenCalledWith({
+        data: [{ dayId: 'day-1', exerciseId: 'exercise-1', sortOrder: 0 }],
+      })
+    })
+
+    it('no cambia nada si un ejercicio no es de tus grupos', async () => {
+      ;(prisma.exercise as any).findMany.mockResolvedValue([])
+      await expect(
+        service.importRoutine('user-1', [{ dayOfWeek: 0, exerciseIds: ['ajeno'] }]),
+      ).rejects.toThrow(ForbiddenException)
+      expect(prisma.$transaction).not.toHaveBeenCalled()
+    })
+
+    it('rechaza un día repetido', async () => {
+      const day = { dayOfWeek: 0, exerciseIds: ['exercise-1'] }
+      await expect(service.importRoutine('user-1', [day, day])).rejects.toThrow(BadRequestException)
+    })
+  })
 })

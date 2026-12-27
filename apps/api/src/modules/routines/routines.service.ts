@@ -307,6 +307,57 @@ export class RoutinesService {
     return true
   }
 
+  /**
+   * Reemplaza de una sola vez los días recibidos. Los demás días y las marcas
+   * no se tocan. Todo o nada: si un ejercicio no es válido, no se cambia nada.
+   */
+  async importRoutine(
+    userId: string,
+    days: Array<{ dayOfWeek: number; name?: string | null; exerciseIds: string[] }>,
+  ) {
+    days.forEach((day) => this.assertDayOfWeek(day.dayOfWeek))
+    if (days.length === 0 || new Set(days.map((d) => d.dayOfWeek)).size !== days.length) {
+      throw new BadRequestException('Cada día debe venir una sola vez')
+    }
+
+    const ids = [...new Set(days.flatMap((d) => d.exerciseIds))]
+    const exercises = await this.prisma.exercise.findMany({
+      where: { id: { in: ids }, group: { members: { some: { userId } } } },
+      select: { id: true, groupId: true },
+    })
+    if (exercises.length !== ids.length) {
+      throw new ForbiddenException('Hay ejercicios que no existen o no son de tus grupos')
+    }
+
+    await this.prisma.$transaction(
+      async (tx) => {
+        // Igual que al agregar a mano: cada ejercicio queda con su marca (en 0 si no había).
+        await tx.performanceRecord.createMany({
+          data: exercises.map((e) => ({ exerciseId: e.id, groupId: e.groupId, userId, value: 0 })),
+          skipDuplicates: true,
+        })
+        for (const { dayOfWeek, name, exerciseIds } of days) {
+          const day = await tx.routineDay.upsert({
+            where: { userId_dayOfWeek: { userId, dayOfWeek } },
+            update: { name: name || null },
+            create: { userId, dayOfWeek, name: name || null },
+          })
+          await tx.routineExercise.deleteMany({ where: { dayId: day.id } })
+          await tx.routineExercise.createMany({
+            data: [...new Set(exerciseIds)].map((exerciseId, sortOrder) => ({
+              dayId: day.id,
+              exerciseId,
+              sortOrder,
+            })),
+          })
+        }
+      },
+      { timeout: 20000 },
+    )
+
+    return this.getRoutineDays(userId)
+  }
+
   async getExercisesForRoutine(userId: string) {
     // Get all groups the user belongs to
     const memberships = await this.prisma.groupMember.findMany({
