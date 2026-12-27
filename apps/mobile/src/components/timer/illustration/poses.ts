@@ -37,6 +37,8 @@ const LOW: Pose = {
   head: 4,
   ...both(j([213, 164], [240, 165]), a(189)),
 }
+/** Entre la plancha alta y la baja. */
+const HALFWAY: Pose = { ...HIGH, hip: [159, 137], torso: 14, ...both(a(-88), a(195)) }
 const FOURS: Pose = { hip: [148, 122], torso: 10, head: 5, ...both(a(-89), a(-90, 183)) }
 const PRONE: Pose = { hip: [148, 157], torso: 4, head: 8, ...both(a(6), a(180)) }
 
@@ -215,9 +217,9 @@ export const ILLUSTRATIONS: Record<string, Illustration> = {
   'plancha-sube-baja': {
     frames: [
       HIGH,
-      { ...HIGH, hip: [159, 135], torso: 14, arm1: j([213, 164], [240, 165]), arm2: to(216, 166, 1) },
+      { ...HALFWAY, arm1: j([213, 164], [240, 165]), arm2: to(216, 166, 1) },
       LOW,
-      { ...HIGH, hip: [159, 135], torso: 14, arm2: j([213, 164], [240, 165]), arm1: to(216, 166, 1) },
+      { ...HALFWAY, arm2: j([213, 164], [240, 165]), arm1: to(216, 166, 1) },
     ],
   },
   'plancha-saltos': {
