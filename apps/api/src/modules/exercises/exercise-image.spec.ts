@@ -56,8 +56,8 @@ describe('ExerciseImageService', () => {
 
 describe('crear ejercicio', () => {
   const setup = () => {
-    const create = jest.fn().mockResolvedValue({})
-    const prisma = { groupMember: { findFirst: jest.fn().mockResolvedValue({}) }, exercise: { create } }
+    const create = jest.fn().mockResolvedValue({ name: 'Remo', unit: 'KG' })
+    const prisma = { groupMember: { findFirst: jest.fn().mockResolvedValue({}) }, exercise: { create, findMany: jest.fn().mockResolvedValue([]) } }
     const findFor = jest.fn().mockResolvedValue('https://cdn/auto.jpg')
     return { create, findFor, service: new ExercisesService(prisma as any, { findFor } as any) }
   }

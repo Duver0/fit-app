@@ -1,6 +1,7 @@
 import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
 import { ExerciseUnit } from '@prisma/client'
+import { findSameExercises } from '../../common/same-exercise'
 import { ExerciseImageService } from './exercise-image.service'
 
 @Injectable()
@@ -74,7 +75,27 @@ export class ExercisesService {
       include: { creator: true, category: true },
     })
 
+    await this.copyMyMark(userId, exercise)
+
     return exercise
+  }
+
+  /** Si ya tiene marca en este ejercicio en otro grupo, el nuevo arranca con ella. */
+  private async copyMyMark(
+    userId: string,
+    exercise: { id: string; name: string; unit: ExerciseUnit; groupId: string },
+  ) {
+    const same = await findSameExercises(this.prisma, userId, exercise)
+    if (same.length === 0) return
+    const mark = await this.prisma.performanceRecord.findFirst({
+      where: { userId, exerciseId: { in: same.map((e) => e.id) }, deletedAt: null, value: { gt: 0 } },
+      orderBy: { updatedAt: 'desc' },
+    })
+    if (!mark) return
+    const { value, reps, weight, recordedAt } = mark
+    await this.prisma.performanceRecord.create({
+      data: { exerciseId: exercise.id, userId, groupId: exercise.groupId, value, reps, weight, recordedAt },
+    })
   }
 
   async updateImage(id: string, userId: string, imageUrl: string) {
