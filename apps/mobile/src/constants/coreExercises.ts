@@ -4,10 +4,10 @@
  *
  * - `sided: true` → trabaja un solo lado: el generador lo pone siempre dos veces
  *   seguidas, izquierdo y derecho. Los que alternan lados NO lo llevan.
- * - `photo` → carpeta en free-exercise-db (dominio público). Es opcional: solo se
- *   pone si la foto muestra exactamente ese movimiento.
- *
- * Para añadir uno basta con agregar una línea a la lista.
+ * - `photo` → carpeta en free-exercise-db (dominio público), solo si la foto muestra
+ *   exactamente ese movimiento. Si no hay, el ejercicio necesita un dibujo en
+ *   `components/timer/illustration/poses.ts`: ninguno se queda sin imagen.
+ * - `photoSide` → lado que trabaja en la foto; para el otro se muestra reflejada.
  */
 export type CoreFocus = 'frontal' | 'inferior' | 'oblicuos' | 'estabilidad' | 'espalda'
 
@@ -19,6 +19,7 @@ export interface CoreExercise {
   cue: string
   sided?: boolean
   photo?: string
+  photoSide?: 'izquierdo' | 'derecho'
 }
 
 export const FOCUS_LABELS: Record<CoreFocus, string> = {
@@ -82,16 +83,16 @@ export const CORE_EXERCISES: readonly CoreExercise[] = [
   { id: 'crunch-cruzado', name: 'Crunch cruzado alterno', focus: 'oblicuos', cue: 'Mano hacia la rodilla contraria; alterna.', photo: 'Cross-Body_Crunch' },
   { id: 'limpiaparabrisas', name: 'Limpiaparabrisas', focus: 'oblicuos', cue: 'Rodillas dobladas; bájalas a un lado y al otro.' },
   { id: 'plancha-giro', name: 'Plancha con giro de cadera', focus: 'oblicuos', cue: 'En plancha, acerca la cadera al suelo a cada lado.' },
-  { id: 'plancha-lateral', name: 'Plancha lateral', focus: 'oblicuos', cue: 'Apoya el antebrazo de este lado y eleva la cadera.', sided: true, photo: 'Side_Bridge' },
+  { id: 'plancha-lateral', name: 'Plancha lateral', focus: 'oblicuos', cue: 'Apoya el antebrazo de este lado y eleva la cadera.', sided: true, photo: 'Side_Bridge', photoSide: 'izquierdo' },
   { id: 'plancha-lateral-rodilla', name: 'Plancha lateral con rodillas', focus: 'oblicuos', cue: 'Apoya antebrazo y rodilla de este lado; cadera arriba.', sided: true },
-  { id: 'plancha-lateral-cadera', name: 'Plancha lateral con subidas', focus: 'oblicuos', cue: 'Apoyado en este lado, baja y sube la cadera.', sided: true, photo: 'Side_Bridge' },
+  { id: 'plancha-lateral-cadera', name: 'Plancha lateral con subidas', focus: 'oblicuos', cue: 'Apoyado en este lado, baja y sube la cadera.', sided: true, photo: 'Side_Bridge', photoSide: 'izquierdo' },
   { id: 'plancha-lateral-rotacion', name: 'Plancha lateral con rotación', focus: 'oblicuos', cue: 'Apoyado en este lado, pasa el otro brazo por debajo.', sided: true },
   { id: 'plancha-lateral-pierna', name: 'Plancha lateral con pierna arriba', focus: 'oblicuos', cue: 'Apoyado en este lado, eleva la pierna de encima.', sided: true },
   { id: 'plancha-lateral-codo', name: 'Plancha lateral, codo a rodilla', focus: 'oblicuos', cue: 'Apoyado en este lado, junta el otro codo y su rodilla.', sided: true },
-  { id: 'navaja-lateral', name: 'Navaja lateral', focus: 'oblicuos', cue: 'Túmbate sobre el lado contrario; sube pierna y tronco de este.', sided: true, photo: 'Side_Jackknife' },
-  { id: 'crunch-oblicuo', name: 'Crunch oblicuo', focus: 'oblicuos', cue: 'Lleva el codo de este lado hacia la rodilla contraria.', sided: true, photo: 'Oblique_Crunches' },
-  { id: 'crunch-de-lado', name: 'Crunch de lado', focus: 'oblicuos', cue: 'Rodillas al lado contrario; sube el tronco contrayendo este.', sided: true, photo: 'Oblique_Crunches_-_On_The_Floor' },
-  { id: 'codo-rodilla', name: 'Codo a rodilla cruzada', focus: 'oblicuos', cue: 'Codo de este lado hacia la rodilla contraria cruzada.', sided: true, photo: 'Elbow_to_Knee' },
+  { id: 'navaja-lateral', name: 'Navaja lateral', focus: 'oblicuos', cue: 'Túmbate sobre el lado contrario; sube pierna y tronco de este.', sided: true, photo: 'Side_Jackknife', photoSide: 'derecho' },
+  { id: 'crunch-oblicuo', name: 'Crunch oblicuo', focus: 'oblicuos', cue: 'Lleva el codo de este lado hacia la rodilla contraria.', sided: true, photo: 'Oblique_Crunches', photoSide: 'derecho' },
+  { id: 'crunch-de-lado', name: 'Crunch de lado', focus: 'oblicuos', cue: 'Rodillas al lado contrario; sube el tronco contrayendo este.', sided: true, photo: 'Oblique_Crunches_-_On_The_Floor', photoSide: 'derecho' },
+  { id: 'codo-rodilla', name: 'Codo a rodilla cruzada', focus: 'oblicuos', cue: 'Codo de este lado hacia la rodilla contraria cruzada.', sided: true, photo: 'Elbow_to_Knee', photoSide: 'izquierdo' },
   { id: 'piernas-de-lado', name: 'Elevación lateral de piernas', focus: 'oblicuos', cue: 'Tumbado sobre este lado, sube las dos piernas juntas.', sided: true },
 
   // Estabilidad
@@ -115,12 +116,12 @@ export const CORE_EXERCISES: readonly CoreExercise[] = [
   // Espalda
   { id: 'superman', name: 'Superman', focus: 'espalda', cue: 'Boca abajo, eleva brazos y piernas a la vez.', photo: 'Superman' },
   { id: 'nadador', name: 'Nadador', focus: 'espalda', cue: 'Boca abajo, alterna brazo y pierna contrarios.' },
-  { id: 'superman-t', name: 'Superman en T', focus: 'espalda', cue: 'Brazos abiertos en cruz; eleva el pecho.' },
+  { id: 'superman-t', name: 'Superman en T', focus: 'espalda', cue: 'Boca abajo, brazos en cruz; despega el pecho del suelo.' },
   { id: 'extension-lumbar', name: 'Extensión lumbar', focus: 'espalda', cue: 'Boca abajo, sube el pecho sin forzar el cuello.', photo: 'Lower_Back_Curl' },
   { id: 'puente', name: 'Puente de glúteos', focus: 'espalda', cue: 'Sube la cadera y aprieta arriba.', photo: 'Butt_Lift_Bridge' },
   { id: 'puente-sostenido', name: 'Puente sostenido', focus: 'espalda', cue: 'Cadera arriba y quieta; costillas abajo.' },
   { id: 'puente-marcha', name: 'Puente con marcha', focus: 'espalda', cue: 'Cadera arriba; levanta un pie y luego el otro.' },
   { id: 'plancha-inversa', name: 'Plancha inversa', focus: 'espalda', cue: 'Boca arriba sobre las manos, cadera alta.' },
-  { id: 'puente-una-pierna', name: 'Puente a una pierna', focus: 'espalda', cue: 'Apoya el pie de este lado y sube la cadera.', sided: true, photo: 'Single_Leg_Glute_Bridge' },
-  { id: 'patada-gluteo', name: 'Patada de glúteo', focus: 'espalda', cue: 'A cuatro apoyos, eleva la pierna de este lado.', sided: true, photo: 'Glute_Kickback' },
+  { id: 'puente-una-pierna', name: 'Puente a una pierna', focus: 'espalda', cue: 'Apoya el pie de este lado y sube la cadera.', sided: true, photo: 'Single_Leg_Glute_Bridge', photoSide: 'derecho' },
+  { id: 'patada-gluteo', name: 'Patada de glúteo', focus: 'espalda', cue: 'A cuatro apoyos, eleva la pierna de este lado.', sided: true, photo: 'Glute_Kickback', photoSide: 'derecho' },
 ]

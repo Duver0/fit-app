@@ -31,8 +31,8 @@ export function ProposedExercise({ item, upcoming = false, onSwap }: ProposedExe
           <Text style={{ color: colors.onColor, fontSize: 17, fontWeight: '800' }}>LADO {side.toUpperCase()}</Text>
         </View>
       )}
-      <ExerciseDemo exercise={exercise} height={height < 740 ? 130 : 190} />
-      <Text style={{ color: colors.text, fontSize: exercise.photo ? 15 : 20, lineHeight: exercise.photo ? 21 : 28, textAlign: 'center', marginTop: exercise.photo ? 10 : 16 }}>
+      <ExerciseDemo exercise={exercise} side={side} height={height < 740 ? 130 : 190} />
+      <Text style={{ color: colors.text, fontSize: 15, lineHeight: 21, textAlign: 'center', marginTop: 10 }}>
         {exercise.cue}
       </Text>
       {onSwap && (
