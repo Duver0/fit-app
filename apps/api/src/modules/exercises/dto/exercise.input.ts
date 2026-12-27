@@ -74,9 +74,11 @@ export class UpdateExerciseInput {
 
 @InputType()
 export class CreateExerciseInput {
-  @Field()
+  /** Sin grupo, el ejercicio es solo de quien lo crea. */
+  @Field({ nullable: true })
+  @IsOptional()
   @IsUUID()
-  groupId: string
+  groupId?: string
 
   @Field()
   @IsString()

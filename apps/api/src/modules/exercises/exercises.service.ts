@@ -27,15 +27,35 @@ export class ExercisesService {
     return exercise
   }
 
-  async create(userId: string, data: { groupId: string; name: string; unit?: string; categoryId?: string; imageUrl?: string }) {
+  /** El grupo oculto del usuario; se crea la primera vez que lo necesita. */
+  private async personalGroupId(userId: string) {
+    const existing = await this.prisma.group.findFirst({
+      where: { ownerId: userId, isPersonal: true },
+      select: { id: true },
+    })
+    if (existing) return existing.id
+    const group = await this.prisma.group.create({
+      data: {
+        name: 'Mis ejercicios',
+        ownerId: userId,
+        isPersonal: true,
+        members: { create: { userId, role: 'OWNER' } },
+      },
+      select: { id: true },
+    })
+    return group.id
+  }
+
+  async create(userId: string, data: { groupId?: string; name: string; unit?: string; categoryId?: string; imageUrl?: string }) {
+    const groupId = data.groupId || (await this.personalGroupId(userId))
     const membership = await this.prisma.groupMember.findFirst({
-      where: { groupId: data.groupId, userId },
+      where: { groupId, userId },
     })
     if (!membership) throw new ForbiddenException('You must be a group member to create exercises')
 
     if (data.categoryId) {
       const category = await this.prisma.exerciseCategory.findUnique({ where: { id: data.categoryId } })
-      if (!category || category.groupId !== data.groupId) {
+      if (!category || category.groupId !== groupId) {
         throw new NotFoundException('Categoría no encontrada en este grupo')
       }
     }
@@ -44,7 +64,7 @@ export class ExercisesService {
 
     const exercise = await this.prisma.exercise.create({
       data: {
-        groupId: data.groupId,
+        groupId,
         name: data.name,
         createdBy: userId,
         unit: (data.unit as ExerciseUnit) || ExerciseUnit.KG,

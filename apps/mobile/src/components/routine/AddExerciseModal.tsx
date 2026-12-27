@@ -2,11 +2,13 @@ import { useState } from 'react'
 import { View, Text, TextInput, TouchableOpacity, Modal, FlatList, ScrollView, ActivityIndicator } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@apollo/client'
+import ConfirmModal from '@/components/ui/ConfirmModal'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { UNITS, UNIT_LABELS } from '@/constants/units'
 import {
   ADD_EXERCISE_TO_DAY_MUTATION,
   CREATE_EXERCISE_MUTATION,
+  DELETE_EXERCISE_MUTATION,
   EXERCISE_CATEGORIES_QUERY,
   MY_EXERCISES_FOR_ROUTINE_QUERY,
   MY_GROUPS_QUERY,
@@ -42,6 +44,12 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
   )
 
   const [searchQuery, setSearchQuery] = useState('')
+  const [toDelete, setToDelete] = useState<{ id: string; name: string } | null>(null)
+  const [deleteExercise] = useMutation(DELETE_EXERCISE_MUTATION, {
+    refetchQueries: [{ query: MY_EXERCISES_FOR_ROUTINE_QUERY }, 'MyRoutineDays', 'RoutineDay'],
+    onCompleted: () => showSuccessToast('Ejercicio eliminado'),
+    onError: (e) => showErrorToast(e.message),
+  })
 
   // Add exercise modal tabs: 'groups' | 'create'
   const [addTab, setAddTab] = useState<'groups' | 'create'>('groups')
@@ -63,8 +71,8 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
   const { data: groupsData } = useQuery(MY_GROUPS_QUERY)
   const myGroups = groupsData?.myGroups || []
 
-  // Auto-select group if only one
-  const effectiveGroupId = newExGroupId || (myGroups.length === 1 ? myGroups[0].id : '')
+  // Vacío = sin grupo: el ejercicio es solo tuyo y no entra en ningún ranking de grupo.
+  const effectiveGroupId = newExGroupId
 
   // Categories for selected group
   const { data: categoriesData } = useQuery(EXERCISE_CATEGORIES_QUERY, {
@@ -110,16 +118,12 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
       showErrorToast('El nombre debe tener al menos 2 caracteres')
       return
     }
-    if (!effectiveGroupId) {
-      showErrorToast('Selecciona un grupo')
-      return
-    }
     setCreatingExercise(true)
     try {
       const { data: created } = await createExerciseMutation({
         variables: {
           input: {
-            groupId: effectiveGroupId,
+            groupId: effectiveGroupId || undefined,
             name,
             unit: newExUnit,
             categoryId: newExCategoryId || undefined,
@@ -138,7 +142,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
       setNewExGroupId('')
       setNewExCategoryId('')
 
-      // Ya existe en el grupo pero no entró al día: queda a un toque en la otra pestaña.
+      // Ya quedó creado pero no entró al día: queda a un toque en la otra pestaña.
       if (!added) {
         setAddTab('groups')
         return
@@ -201,7 +205,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                 fontWeight: addTab === 'groups' ? '600' : '400',
                 fontSize: 13,
               }}>
-                Desde grupos
+                Existentes
               </Text>
             </TouchableOpacity>
             <TouchableOpacity
@@ -227,7 +231,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
           {addTab === 'groups' ? (
             <>
               <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 12 }}>
-                Todos los ejercicios de tus grupos. Los que no tienen marca se agregan con valor 0.
+                Tus ejercicios y los de tus grupos. Los que no tienen marca se agregan con valor 0.
               </Text>
 
               <TextInput
@@ -256,7 +260,7 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                   <Ionicons name="barbell-outline" size={40} color={colors.textSecondary} />
                   <Text style={{ color: colors.textSecondary, fontSize: 14, marginTop: 8, textAlign: 'center' }}>
                     {allAvailableExercises.length === 0
-                      ? 'No hay ejercicios en tus grupos. Crea uno nuevo.'
+                      ? 'Aún no tienes ejercicios. Crea uno nuevo.'
                       : 'Ya agregaste todos los ejercicios disponibles a este día.'}
                   </Text>
                 </View>
@@ -295,6 +299,17 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                           </Text>
                         )}
                       </View>
+                      {/* Sin grupo no hay otra pantalla desde donde borrarlos */}
+                      {item.group?.isPersonal && (
+                        <TouchableOpacity
+                          onPress={() => setToDelete(item)}
+                          accessibilityRole="button"
+                          accessibilityLabel={`Eliminar ${item.name}`}
+                          style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}
+                        >
+                          <Ionicons name="trash-outline" size={20} color={colors.errorText} />
+                        </TouchableOpacity>
+                      )}
                       <Ionicons name="add-circle" size={24} color={colors.primaryText} />
                     </TouchableOpacity>
                   )}
@@ -348,48 +363,31 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
               </View>
 
               {/* Group picker */}
-              <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>
-                Grupo * {myGroups.length === 1 ? '(único grupo)' : ''}
-              </Text>
-              {myGroups.length === 0 ? (
-                <Text style={{ color: colors.errorText, fontSize: 13, marginBottom: 16 }}>
-                  No perteneces a ningún grupo. Crea o únete a uno primero.
-                </Text>
-              ) : myGroups.length === 1 ? (
-                <View style={{
-                  backgroundColor: colors.background,
-                  borderRadius: 12,
-                  padding: 14,
-                  marginBottom: 16,
-                  borderWidth: 1,
-                  borderColor: colors.border,
-                }}>
-                  <Text style={{ color: colors.text, fontSize: 15 }}>{myGroups[0].name}</Text>
-                </View>
-              ) : (
-                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
-                  {myGroups.map((g: any) => (
-                    <TouchableOpacity
-                      key={g.id}
-                      onPress={() => setNewExGroupId(g.id)}
-                      style={{
-                        paddingHorizontal: 14,
-                        paddingVertical: 8,
-                        borderRadius: 20,
-                        backgroundColor: effectiveGroupId === g.id ? colors.primary : colors.background,
-                      }}
-                    >
-                      <Text style={{
-                        color: effectiveGroupId === g.id ? '#1A1A1A' : colors.text,
-                        fontWeight: effectiveGroupId === g.id ? '600' : '400',
-                        fontSize: 13,
-                      }}>
-                        {g.name}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              )}
+              <Text style={{ color: colors.textSecondary, fontSize: 13, marginBottom: 4 }}>Grupo</Text>
+              <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginBottom: 16 }}>
+                {[{ id: '', name: 'Sin grupo (solo mío)' }, ...myGroups].map((g: any) => (
+                  <TouchableOpacity
+                    key={g.id}
+                    onPress={() => { setNewExGroupId(g.id); setNewExCategoryId('') }}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: effectiveGroupId === g.id }}
+                    style={{
+                      paddingHorizontal: 14,
+                      paddingVertical: 8,
+                      borderRadius: 20,
+                      backgroundColor: effectiveGroupId === g.id ? colors.primary : colors.background,
+                    }}
+                  >
+                    <Text style={{
+                      color: effectiveGroupId === g.id ? '#1A1A1A' : colors.text,
+                      fontWeight: effectiveGroupId === g.id ? '600' : '400',
+                      fontSize: 13,
+                    }}>
+                      {g.name}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
 
               {/* Category picker (optional) */}
               {categories.length > 0 && (
@@ -442,14 +440,14 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
               {/* Create button */}
               <TouchableOpacity
                 onPress={handleCreateExercise}
-                disabled={creatingExercise || !newExName.trim() || !effectiveGroupId}
+                disabled={creatingExercise || !newExName.trim()}
                 style={{
                   backgroundColor: colors.primary,
                   borderRadius: 24,
                   padding: 16,
                   alignItems: 'center',
                   marginTop: 4,
-                  opacity: creatingExercise || !newExName.trim() || !effectiveGroupId ? 0.5 : 1,
+                  opacity: creatingExercise || !newExName.trim() ? 0.5 : 1,
                 }}
               >
                 {creatingExercise ? (
@@ -464,6 +462,17 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
           )}
         </View>
       </View>
+      <ConfirmModal
+        visible={!!toDelete}
+        title="Eliminar ejercicio"
+        message={`Se borra "${toDelete?.name}" con su marca y sale de tu rutina.`}
+        confirmDestructive
+        onCancel={() => setToDelete(null)}
+        onConfirm={() => {
+          if (toDelete) deleteExercise({ variables: { id: toDelete.id } })
+          setToDelete(null)
+        }}
+      />
     </Modal>
   )
 }

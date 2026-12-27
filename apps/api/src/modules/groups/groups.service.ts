@@ -9,7 +9,7 @@ export class GroupsService {
 
   async findByUser(userId: string) {
     const memberships = await this.prisma.groupMember.findMany({
-      where: { userId },
+      where: { userId, group: { isPersonal: false } },
       include: {
         group: {
           include: {
@@ -110,8 +110,8 @@ export class GroupsService {
   async adminFindAll(page = 1, limit = 20) {
     const skip = (page - 1) * limit
     const [items, totalCount] = await Promise.all([
-      this.prisma.group.findMany({ skip, take: limit, include: { _count: { select: { members: true } } }, orderBy: { createdAt: 'desc' } }),
-      this.prisma.group.count(),
+      this.prisma.group.findMany({ where: { isPersonal: false }, skip, take: limit, include: { _count: { select: { members: true } } }, orderBy: { createdAt: 'desc' } }),
+      this.prisma.group.count({ where: { isPersonal: false } }),
     ])
     return {
       items: items.map(g => ({ ...g, memberCount: g._count.members })),

@@ -73,6 +73,8 @@ model Group {
   description  String?
   avatarUrl    String?             @map("avatar_url")
   ownerId      String              @map("owner_id") @db.Uuid
+  /// Grupo oculto de un solo usuario: guarda sus ejercicios sin grupo.
+  isPersonal   Boolean             @default(false) @map("is_personal")
   createdAt    DateTime            @default(now()) @map("created_at")
   updatedAt    DateTime            @updatedAt @map("updated_at")
   disputes     Dispute[]

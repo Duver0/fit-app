@@ -24,15 +24,18 @@ describe('archivo de rutina', () => {
     )
     expect(parseRoutineFile(text, library)).toEqual({
       days: [{ dayOfWeek: 2, name: 'Full', exerciseIds: ['c', 'a'] }],
-      missing: [],
+      newExercises: [],
     })
   })
 
-  it('acepta solo nombres, sin tildes ni mayúsculas, y avisa los que faltan', () => {
+  it('acepta solo nombres, sin tildes ni mayúsculas, y prepara los nuevos una sola vez', () => {
     const text = '{"rutina":[{"dia":"miercoles","ejercicios":["PRESS DE BANCA","Remo"]},{"dia":"Jueves","ejercicios":["Remo"]}]}'
     expect(parseRoutineFile(text, library)).toEqual({
-      days: [{ dayOfWeek: 2, name: null, exerciseIds: ['a'] }],
-      missing: ['Remo'],
+      days: [
+        { dayOfWeek: 2, name: null, exerciseIds: ['a', 'new:remo'] },
+        { dayOfWeek: 3, name: null, exerciseIds: ['new:remo'] },
+      ],
+      newExercises: [{ key: 'new:remo', name: 'Remo', unit: 'KG' }],
     })
   })
 
