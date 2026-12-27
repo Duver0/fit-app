@@ -26,6 +26,7 @@ import { Podium } from '@/components/ranking/Podium'
 import { formatNumber } from '@/utils/format'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { LadderRanking } from '@/components/ranking/LadderRanking'
+import { useImageViewer } from '@/components/ui/ImageViewer'
 import { LadderToggle } from '@/components/exercises/LadderToggle'
 import { MyLadderCard } from '@/components/ranking/MyLadderCard'
 import { useMarkInputStore } from '@/stores/markInputStore'
@@ -323,6 +324,12 @@ export default function ExerciseDetailScreen() {
           <View>
             {/* --- HEADER: imagen, nombre, unidad, instrucciones --- */}
             <View style={{ padding: 16, alignItems: 'center' }}>
+              <TouchableOpacity
+                disabled={!exercise?.imageUrl}
+                onPress={() => useImageViewer.getState().open({ uri: getImageUrl(exercise.imageUrl)!, title: exercise.name })}
+                accessibilityRole="imagebutton"
+                accessibilityLabel="Ver imagen en grande"
+              >
               <ImageWithFallback
                 source={{ uri: getImageUrl(exercise?.imageUrl) }}
                 style={{ width: 96, height: 96, borderRadius: 20 }}
@@ -344,6 +351,7 @@ export default function ExerciseDetailScreen() {
                   </View>
                 }
               />
+              </TouchableOpacity>
 
               {/* Instrucciones wger */}
               {exercise?.wgerInstructions && (

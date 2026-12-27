@@ -1,11 +1,11 @@
 import { useRef } from 'react'
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
-import { FIRST_STEP, ladderReps } from '@/utils/ladder'
+import { FIRST_STEP } from '@/utils/ladder'
 
 const STEP_WIDTH = 46
 const GAP = 6
-const CHART_HEIGHT = 170
+const CHART_HEIGHT = 230
 
 interface LadderStepsProps {
   /** Último escalón completado; 0 si aún no se ha marcado. */
@@ -15,7 +15,7 @@ interface LadderStepsProps {
   bestStep?: number
 }
 
-/** Al terminar la serie se toca el escalón donde se llegó y se ve cuánto suma. */
+/** Al terminar la serie se toca el escalón donde se llegó. */
 export function LadderSteps({ topStep, onChange, bestStep }: LadderStepsProps) {
   const { colors } = useTheme()
   const scroll = useRef<ScrollView>(null)
@@ -24,22 +24,9 @@ export function LadderSteps({ topStep, onChange, bestStep }: LadderStepsProps) {
   // Siempre quedan escalones por delante para seguir subiendo.
   const last = Math.min(100, Math.max(14, topStep + 6, (bestStep ?? 0) + 6))
   const steps = Array.from({ length: last - FIRST_STEP + 1 }, (_, i) => FIRST_STEP + i)
-  const total = ladderReps(topStep)
 
   return (
     <View>
-      <Text style={{ color: colors.text, fontSize: 56, lineHeight: 66, fontWeight: '800', textAlign: 'center', fontVariant: ['tabular-nums'] }}>
-        {total}
-        <Text style={{ color: colors.textSecondary, fontSize: 20, fontWeight: '400' }}> reps en total</Text>
-      </Text>
-      <Text style={{ color: colors.primaryText, fontSize: 15, fontWeight: '700', textAlign: 'center', minHeight: 22 }}>
-        {!topStep
-          ? ''
-          : topStep === FIRST_STEP
-          ? `Solo el escalón de ${FIRST_STEP}`
-          : `${FIRST_STEP} + ${FIRST_STEP + 1}${topStep > FIRST_STEP + 2 ? ' + …' : ''}${topStep > FIRST_STEP + 1 ? ` + ${topStep}` : ''} = ${total}`}
-      </Text>
-
       <ScrollView
         ref={scroll}
         horizontal
@@ -66,7 +53,7 @@ export function LadderSteps({ topStep, onChange, bestStep }: LadderStepsProps) {
               accessibilityLabel={`Terminé en el escalón de ${step}`}
               style={{
                 width: STEP_WIDTH,
-                height: Math.min(CHART_HEIGHT, 56 + index * 12),
+                height: Math.min(CHART_HEIGHT, 80 + index * 16),
                 backgroundColor: completed ? colors.primary : colors.background,
                 borderColor: selected ? colors.text : completed || isBest ? colors.primaryText : colors.border,
                 borderWidth: selected ? 3 : 2,

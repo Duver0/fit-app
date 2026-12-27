@@ -334,7 +334,7 @@ export default function UpsertMarkModal({
           <ActivityIndicator color={colors.onColor} />
         ) : (
           <Text style={{ color: colors.onColor, fontWeight: '700', fontSize: 17 }}>
-            {onRepsStep ? 'Siguiente: peso' : ladder ? 'Guardar escalera' : 'Guardar'}
+            {onRepsStep ? 'Siguiente: peso' : withReps ? 'Guardar progreso' : ladder ? 'Guardar escalera' : 'Guardar'}
           </Text>
         )}
       </TouchableOpacity>
