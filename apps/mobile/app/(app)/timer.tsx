@@ -4,7 +4,6 @@ import {
   Text,
   TouchableOpacity,
   ScrollView,
-  Switch,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -113,12 +112,12 @@ export default function TimerScreen() {
   const { colors } = useTheme()
   const insets = useSafeAreaInsets()
   const settings = useTimerStore((s) => s.settings)
+  const proposing = useTimerStore((s) => s.suggestExercises)
   const setTotalSeconds = useTimerStore((s) => s.setTotalSeconds)
   const setWorkSeconds = useTimerStore((s) => s.setWorkSeconds)
   const setIntervalSeconds = useTimerStore((s) => s.setIntervalSeconds)
   const setRestMode = useTimerStore((s) => s.setRestMode)
 
-  const setProposeExercises = useTimerStore((s) => s.setProposeExercises)
 
   const [showFinishConfirm, setShowFinishConfirm] = useState(false)
 
@@ -138,7 +137,6 @@ export default function TimerScreen() {
 
   // Ejercicios propuestos: uno por hueco de trabajo. Se rehacen al cambiar los
   // tiempos (solo posible antes de empezar) y al terminar cada sesión.
-  const proposing = settings.proposeExercises !== false
   const slotsKey = JSON.stringify(workSlots(timer.segments))
   const [plan, setPlan] = useState(() => buildPlan(JSON.parse(slotsKey)))
   const shufflePlan = useCallback(() => setPlan(buildPlan(JSON.parse(slotsKey))), [slotsKey])
@@ -257,9 +255,9 @@ export default function TimerScreen() {
           {/* Preview del tiempo total (sesión = base + descansos) */}
           <View style={{
             alignSelf: 'center',
-            width: 124,
-            height: 124,
-            borderRadius: 62,
+            width: 160,
+            height: 160,
+            borderRadius: 80,
             backgroundColor: colors.surface,
             borderWidth: 5,
             borderColor: colors.primary,
@@ -273,10 +271,10 @@ export default function TimerScreen() {
             shadowRadius: 12,
             elevation: 4,
           }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
               TIEMPO TOTAL
             </Text>
-            <Text style={{ color: colors.primaryText, fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
+            <Text style={{ color: colors.primaryText, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
               {formatTotal(sessionTotal)}
             </Text>
           </View>
@@ -366,35 +364,6 @@ export default function TimerScreen() {
                 )
               })}
             </View>
-          </View>
-
-          {/* Proponer ejercicios */}
-          <View style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: colors.surface,
-            borderRadius: 20,
-            borderWidth: 1,
-            borderColor: colors.border,
-            paddingHorizontal: 14,
-            paddingVertical: 10,
-            marginTop: 12,
-          }}>
-            <View style={{ flex: 1, marginRight: 12 }}>
-              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>Proponer ejercicios</Text>
-              <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 1 }}>
-                {proposing ? 'Míralos o cámbialos más abajo' : 'Solo se mostrará el tiempo'}
-              </Text>
-            </View>
-            <Switch
-              value={proposing}
-              onValueChange={setProposeExercises}
-              accessibilityLabel="Proponer ejercicios"
-              trackColor={{ true: colors.primary, false: colors.border }}
-              thumbColor="#FFFFFF"
-              // En web el color del botón activo va aparte.
-              {...{ activeThumbColor: '#FFFFFF' }}
-            />
           </View>
 
           {/* Botón iniciar grande */}

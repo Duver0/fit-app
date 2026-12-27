@@ -1,14 +1,16 @@
 import { useState } from 'react'
-import { View, Text, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native'
+import { View, Text, ScrollView, TextInput, TouchableOpacity, Image, ActivityIndicator } from 'react-native'
 import { useMutation } from '@apollo/client'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useAuthStore } from '@/stores/authStore'
 import { useThemeStore } from '@/stores/themeStore'
+import { useTimerStore } from '@/stores/timerStore'
 import { UPDATE_PROFILE_MUTATION, TOGGLE_SINGLE_GROUP_AUTO_ENTER_MUTATION } from '@/graphql'
 import { getImageUrl } from '@/lib/api'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import ScreenHeader from '@/components/ui/ScreenHeader'
 import AvatarPickerModal from '@/components/ui/AvatarPickerModal'
+import { SettingToggle } from '@/components/ui/SettingToggle'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 
@@ -18,6 +20,7 @@ export default function ProfileScreen() {
   const updateUser = useAuthStore(state => state.updateUser)
   const handleLogout = useAuthStore(state => state.clearAuth)
   const { isDark, toggle } = useThemeStore()
+  const { suggestExercises, setSuggestExercises } = useTimerStore()
 
   const [isEditing, setIsEditing] = useState(false)
   const [name, setName] = useState(user?.name ?? '')
@@ -180,7 +183,7 @@ export default function ProfileScreen() {
             }
           />
 
-          <View style={{ padding: 24 }}>
+          <ScrollView contentContainerStyle={{ padding: 24 }}>
             <View style={{ alignItems: 'center', marginBottom: 32 }}>
               <ImageWithFallback
                 source={{ uri: getImageUrl(user?.avatarUrl) }}
@@ -203,46 +206,19 @@ export default function ProfileScreen() {
               )}
             </View>
 
-            <TouchableOpacity onPress={() => toggle()} accessibilityRole="switch" accessibilityState={{ checked: isDark }} style={{
-              backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12,
-              flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-              borderWidth: 1, borderColor: colors.border,
-            }}>
-              <Text style={{ color: colors.text, fontSize: 16 }}>Modo oscuro</Text>
-              <View style={{
-                width: 44, height: 24, borderRadius: 12,
-                backgroundColor: isDark ? colors.primary : colors.border,
-                justifyContent: 'center', paddingHorizontal: 2,
-              }}>
-                <View style={{
-                  width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surface,
-                  alignSelf: isDark ? 'flex-end' : 'flex-start',
-                }} />
-              </View>
-            </TouchableOpacity>
-
-            <TouchableOpacity onPress={handleToggleSingleGroup} accessibilityRole="switch" accessibilityState={{ checked: !!user?.singleGroupAutoEnter }} style={{
-              backgroundColor: colors.surface, borderRadius: 16, padding: 16, marginBottom: 12,
-              flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
-              borderWidth: 1, borderColor: colors.border,
-            }}>
-              <View style={{ flex: 1, marginRight: 12 }}>
-                <Text style={{ color: colors.text, fontSize: 16 }}>Abrir mi grupo directamente</Text>
-                <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-                  Si solo tienes un grupo, la pestaña Grupos lo abre sin pasar por la lista
-                </Text>
-              </View>
-              <View style={{
-                width: 44, height: 24, borderRadius: 12,
-                backgroundColor: user?.singleGroupAutoEnter ? colors.primary : colors.border,
-                justifyContent: 'center', paddingHorizontal: 2,
-              }}>
-                <View style={{
-                  width: 20, height: 20, borderRadius: 10, backgroundColor: colors.surface,
-                  alignSelf: user?.singleGroupAutoEnter ? 'flex-end' : 'flex-start',
-                }} />
-              </View>
-            </TouchableOpacity>
+            <SettingToggle label="Modo oscuro" value={isDark} onToggle={toggle} />
+            <SettingToggle
+              label="Abrir mi grupo directamente"
+              hint="Si solo tienes un grupo, la pestaña Grupos lo abre sin pasar por la lista"
+              value={!!user?.singleGroupAutoEnter}
+              onToggle={handleToggleSingleGroup}
+            />
+            <SettingToggle
+              label="Sugerir ejercicios en el timer"
+              hint="Propone ejercicios de core con imagen para cada bloque"
+              value={suggestExercises}
+              onToggle={() => setSuggestExercises(!suggestExercises)}
+            />
 
             <TouchableOpacity onPress={() => setConfirmLogout(true)} accessibilityRole="button" style={{
               backgroundColor: colors.error + '20', borderRadius: 16, padding: 16, marginTop: 12,
@@ -250,7 +226,7 @@ export default function ProfileScreen() {
             }}>
               <Text style={{ color: colors.errorText, fontWeight: '600', fontSize: 16 }}>Cerrar sesión</Text>
             </TouchableOpacity>
-          </View>
+          </ScrollView>
           <ConfirmModal
             visible={confirmLogout}
             title="¿Cerrar sesión?"
