@@ -145,8 +145,10 @@ export default function UpsertMarkModal({
       : difference < -0.05
       ? `A ${describe(-difference)} de tu marca`
       : 'Igual que tu marca'
-  const time = unit === 'SEC' && shownValue >= 60
-    ? `${Math.floor(shownValue / 60)}:${String(Math.round(shownValue % 60)).padStart(2, '0')} min`
+  // 95 seg → "1 min 35 seg"; 7,5 min → "7 min 30 seg".
+  const seconds = Math.round(unit === 'SEC' ? shownValue : unit === 'MIN' ? shownValue * 60 : 0)
+  const time = seconds >= 60 && (unit === 'SEC' || seconds % 60 > 0)
+    ? `${Math.floor(seconds / 60)} min${seconds % 60 ? ` ${seconds % 60} seg` : ''}`
     : ''
 
   const handleNext = () => {
