@@ -65,6 +65,7 @@ fit-app/
 | Una unidad de medida | `apps/mobile/src/constants/units.ts` y el enum en `schema.prisma` |
 | Una regla (permisos, ranking, votación) | `apps/api/src/modules/{tema}/*.service.ts` |
 | La foto automática de un ejercicio | `apps/api/src/modules/exercises/exercise-image-catalog.ts` |
+| Los ejercicios que propone el timer | `apps/mobile/src/constants/coreExercises.ts` |
 | Una tabla | `apps/api/prisma/schema.prisma` + nueva migración |
 
 ## Ejecutar en local

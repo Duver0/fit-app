@@ -10,6 +10,8 @@ export interface TimerSettings {
   workSeconds: number // máx 60
   intervalSeconds: number // máx 15
   restMode: RestMode
+  /** El timer propone qué ejercicio hacer. Ausente en ajustes guardados antes de existir: cuenta como activado. */
+  proposeExercises?: boolean
 }
 
 interface TimerState {
@@ -18,6 +20,7 @@ interface TimerState {
   setWorkSeconds: (v: number) => void
   setIntervalSeconds: (v: number) => void
   setRestMode: (v: RestMode) => void
+  setProposeExercises: (v: boolean) => void
 }
 
 const DEFAULT_SETTINGS: TimerSettings = {
@@ -25,6 +28,7 @@ const DEFAULT_SETTINGS: TimerSettings = {
   workSeconds: 40, // 40s de trabajo
   intervalSeconds: 10, // 10s de intervalo
   restMode: 'half',
+  proposeExercises: true,
 }
 
 export const useTimerStore = create<TimerState>()(
@@ -39,6 +43,8 @@ export const useTimerStore = create<TimerState>()(
         set((s) => ({ settings: { ...s.settings, intervalSeconds: v } })),
       setRestMode: (v) =>
         set((s) => ({ settings: { ...s.settings, restMode: v } })),
+      setProposeExercises: (v) =>
+        set((s) => ({ settings: { ...s.settings, proposeExercises: v } })),
     }),
     {
       name: 'timer-storage',

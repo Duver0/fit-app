@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   View,
   Text,
   TouchableOpacity,
   ScrollView,
+  Switch,
 } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
@@ -11,6 +12,9 @@ import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useTimerStore, RestMode } from '@/stores/timerStore'
 import { useCoreTimer, TimerConfig, segmentLabel, allowedRestModes, normalizeRestMode } from '@/hooks/useCoreTimer'
+import { PlanPreview } from '@/components/timer/PlanPreview'
+import { ProposedExercise } from '@/components/timer/ProposedExercise'
+import { buildPlan, swapExercise, workSlots } from '@/utils/corePlan'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
 
@@ -114,6 +118,8 @@ export default function TimerScreen() {
   const setIntervalSeconds = useTimerStore((s) => s.setIntervalSeconds)
   const setRestMode = useTimerStore((s) => s.setRestMode)
 
+  const setProposeExercises = useTimerStore((s) => s.setProposeExercises)
+
   const [showFinishConfirm, setShowFinishConfirm] = useState(false)
 
   // Config del timer construida a partir del store
@@ -129,6 +135,20 @@ export default function TimerScreen() {
   )
 
   const timer = useCoreTimer(config)
+
+  // Ejercicios propuestos: uno por hueco de trabajo. Se rehacen al cambiar los
+  // tiempos (solo posible antes de empezar) y al terminar cada sesión.
+  const proposing = settings.proposeExercises !== false
+  const slotsKey = JSON.stringify(workSlots(timer.segments))
+  const [plan, setPlan] = useState(() => buildPlan(JSON.parse(slotsKey)))
+  const shufflePlan = useCallback(() => setPlan(buildPlan(JSON.parse(slotsKey))), [slotsKey])
+  useEffect(shufflePlan, [shufflePlan])
+  const swapAt = (index: number) => setPlan((current) => swapExercise(current, index))
+
+  // Durante el trabajo toca el actual; en intervalos y descansos, el siguiente.
+  const isWork = timer.currentSegment?.type === 'work'
+  const planIndex = (timer.currentSegment?.exercise ?? 1) - (isWork ? 1 : 0)
+  const planItem = proposing ? plan[planIndex] : undefined
 
   const totalMin = Math.floor(settings.totalSeconds / 60)
 
@@ -152,8 +172,9 @@ export default function TimerScreen() {
     if (timer.status === 'finished') {
       showSuccessToast('¡Rutina completada! 🎉')
       timer.reset()
+      shufflePlan()
     }
-  }, [timer.status, timer.reset])
+  }, [timer.status, timer.reset, shufflePlan])
 
   // Mantener la pantalla encendida solo mientras corre la rutina
   // (cuenta atrás + ejercicio), como cuando se mira un video.
@@ -213,12 +234,12 @@ export default function TimerScreen() {
       return
     }
     timer.start()
-    showSuccessToast('¡A entrenar! 💪')
   }
 
   const handleConfirmFinish = () => {
     setShowFinishConfirm(false)
     timer.reset()
+    shufflePlan()
   }
 
   // Modo inactivo: configuración (compacto, sin scroll en pantallas típicas)
@@ -236,9 +257,9 @@ export default function TimerScreen() {
           {/* Preview del tiempo total (sesión = base + descansos) */}
           <View style={{
             alignSelf: 'center',
-            width: 160,
-            height: 160,
-            borderRadius: 80,
+            width: 124,
+            height: 124,
+            borderRadius: 62,
             backgroundColor: colors.surface,
             borderWidth: 5,
             borderColor: colors.primary,
@@ -252,10 +273,10 @@ export default function TimerScreen() {
             shadowRadius: 12,
             elevation: 4,
           }}>
-            <Text style={{ color: colors.textSecondary, fontSize: 12, fontWeight: '600' }}>
+            <Text style={{ color: colors.textSecondary, fontSize: 11, fontWeight: '600' }}>
               TIEMPO TOTAL
             </Text>
-            <Text style={{ color: colors.primaryText, fontSize: 40, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
+            <Text style={{ color: colors.primaryText, fontSize: 32, fontWeight: '800', fontVariant: ['tabular-nums'] as const, marginTop: 2 }}>
               {formatTotal(sessionTotal)}
             </Text>
           </View>
@@ -347,6 +368,35 @@ export default function TimerScreen() {
             </View>
           </View>
 
+          {/* Proponer ejercicios */}
+          <View style={{
+            flexDirection: 'row',
+            alignItems: 'center',
+            backgroundColor: colors.surface,
+            borderRadius: 20,
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingHorizontal: 14,
+            paddingVertical: 10,
+            marginTop: 12,
+          }}>
+            <View style={{ flex: 1, marginRight: 12 }}>
+              <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>Proponer ejercicios</Text>
+              <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 1 }}>
+                {proposing ? 'Míralos o cámbialos más abajo' : 'Solo se mostrará el tiempo'}
+              </Text>
+            </View>
+            <Switch
+              value={proposing}
+              onValueChange={setProposeExercises}
+              accessibilityLabel="Proponer ejercicios"
+              trackColor={{ true: colors.primary, false: colors.border }}
+              thumbColor="#FFFFFF"
+              // En web el color del botón activo va aparte.
+              {...{ activeThumbColor: '#FFFFFF' }}
+            />
+          </View>
+
           {/* Botón iniciar grande */}
           <TouchableOpacity
             onPress={handleStart}
@@ -373,6 +423,8 @@ export default function TimerScreen() {
               INICIAR
             </Text>
           </TouchableOpacity>
+
+          {proposing && <PlanPreview plan={plan} onShuffle={shufflePlan} onSwap={swapAt} />}
         </ScrollView>
       </View>
     )
@@ -387,8 +439,8 @@ export default function TimerScreen() {
         </Text>
 
         <View style={{
-          width: 220,
-          height: 220,
+          width: proposing ? 140 : 220,
+          height: proposing ? 140 : 220,
           borderRadius: 110,
           backgroundColor: colors.surface,
           borderWidth: 8,
@@ -402,7 +454,7 @@ export default function TimerScreen() {
           shadowRadius: 14,
           elevation: 5,
         }}>
-          <Text style={{ color: colors.primaryText, fontSize: 90, fontWeight: '800', fontVariant: ['tabular-nums'] as const }}>
+          <Text style={{ color: colors.primaryText, fontSize: proposing ? 64 : 90, fontWeight: '800', fontVariant: ['tabular-nums'] as const }}>
             {timer.countdown}
           </Text>
         </View>
@@ -410,6 +462,12 @@ export default function TimerScreen() {
         <Text style={{ color: colors.textSecondary, fontSize: 14, textAlign: 'center', marginTop: 20 }}>
           El ejercicio arranca en {timer.countdown}…
         </Text>
+
+        {proposing && plan[0] && (
+          <View style={{ marginTop: 24 }}>
+            <ProposedExercise item={plan[0]} />
+          </View>
+        )}
       </View>
     )
   }
@@ -422,7 +480,10 @@ export default function TimerScreen() {
   const progressPercent = Math.min(100, Math.max(0, timer.globalProgress * 100))
 
   return (
-    <View style={{ flex: 1, backgroundColor: colors.background, padding: 20, paddingTop: insets.top + 16 }}>
+    <ScrollView
+      style={{ flex: 1, backgroundColor: colors.background }}
+      contentContainerStyle={{ padding: 20, paddingTop: insets.top + 16 }}
+    >
       {/* Encabezado de estado */}
       <Text style={{ color: colors.textSecondary, fontSize: 13, fontWeight: '600', textAlign: 'center', marginTop: 0 }}>
         {isPaused ? 'ENTRENAMIENTO EN PAUSA' : 'ESFUÉRZATE 💪'}
@@ -437,7 +498,27 @@ export default function TimerScreen() {
           : ''}
       </Text>
 
-      {/* Timer grande (legible a distancia) */}
+      {planItem ? (
+        <View style={{ marginTop: 10 }}>
+          <Text style={{
+            color: phaseColor,
+            fontSize: 84,
+            lineHeight: 92,
+            fontWeight: '800',
+            textAlign: 'center',
+            fontVariant: ['tabular-nums'] as const,
+          }}>
+            {formatTime(timer.segRemaining)}
+          </Text>
+          <ProposedExercise
+            item={planItem}
+            upcoming={!isWork}
+            // Con un lado ya hecho no se puede cambiar: el otro quedaría sin trabajar.
+            onSwap={planItem.side === 'derecho' ? undefined : () => swapAt(planIndex)}
+          />
+        </View>
+      ) : (
+      /* Timer grande (legible a distancia) */
       <View style={{
         alignSelf: 'center',
         width: 330,
@@ -470,6 +551,7 @@ export default function TimerScreen() {
             : `Quedan en este ${segmentLabel(timer.currentSegment?.type || 'interval').toLowerCase()}`}
         </Text>
       </View>
+      )}
 
       {/* Barra de progreso global */}
       <View style={{
@@ -562,6 +644,6 @@ export default function TimerScreen() {
         onConfirm={handleConfirmFinish}
         onCancel={() => setShowFinishConfirm(false)}
       />
-    </View>
+    </ScrollView>
   )
 }
