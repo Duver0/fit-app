@@ -131,6 +131,7 @@ describe('GroupsService', () => {
         },
         group: { findFirst: jest.fn().mockResolvedValue({ id: 'own-group' }) },
         exercise: { upsert: jest.fn().mockResolvedValue({ id: 'own-ex' }) },
+        ladderMark: { findUnique: jest.fn().mockResolvedValue(null), upsert: jest.fn() },
         performanceRecord: {
           findUnique: jest.fn().mockResolvedValue({ value: 80, deletedAt: null }),
           upsert: jest.fn(),

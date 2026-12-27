@@ -1,15 +1,22 @@
 import { useEffect, useState } from 'react'
+import { useMutation, useQuery } from '@apollo/client'
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { BigNumberInput } from '@/components/exercises/BigNumberInput'
+import { LadderSteps, useLadderDone } from '@/components/exercises/LadderSteps'
+import { LadderToggle } from '@/components/exercises/LadderToggle'
 import { PlateLoader } from '@/components/exercises/PlateLoader'
 import { Ruler, type RulerScale } from '@/components/exercises/Ruler'
 import BottomSheetModal from '@/components/ui/BottomSheetModal'
 import { UNIT_LABELS } from '@/constants/units'
+import { LADDER_RANKING_QUERY, UPSERT_LADDER_MUTATION } from '@/graphql/ladder'
+import { useAuth } from '@/hooks/useAuth'
+import { showErrorToast, showSuccessToast } from '@/lib/toast'
 import { useMarkInputStore } from '@/stores/markInputStore'
 import { useUIStore } from '@/stores/uiStore'
 import { useTheme } from '@/theme/ThemeProvider'
 import { formatNumber, parseDecimal } from '@/utils/format'
+import { FIRST_STEP, ladderReps } from '@/utils/ladder'
 import { BARS, fromKg, guessUnit, toKg, usuallyUsesBar, weightPlates, type WeightUnit } from '@/utils/plates'
 
 export type UpsertMarkData =
@@ -27,6 +34,7 @@ type Props = {
   onSave: (data: UpsertMarkData) => Promise<boolean>
   unit: string
   exerciseName: string
+  exerciseId: string
   /** Marca actual, para partir de ella */
   current?: { value?: number | null; reps?: number | null; weight?: number | null } | null
   isSaving?: boolean
@@ -48,6 +56,7 @@ export default function UpsertMarkModal({
   onSave,
   unit,
   exerciseName,
+  exerciseId,
   current = null,
   isSaving = false,
 }: Props) {
@@ -70,6 +79,22 @@ export default function UpsertMarkModal({
   /** Lo que se ve y se escribe, en la unidad elegida. */
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+
+  // La escalera se guarda aparte: su propia marca y su propio ranking.
+  const canLadder = withReps || unit === 'REPS'
+  const ladder = canLadder && !!store.ladderModes[exerciseName]
+  const done = useLadderDone(exerciseName)
+  const topStep = FIRST_STEP + done - 1
+  const { user } = useAuth()
+  const { data: ladderData } = useQuery(LADDER_RANKING_QUERY, {
+    variables: { exerciseId },
+    skip: !visible || !ladder,
+  })
+  const myLadder = ladderData?.ladderRanking.find((mark: any) => mark.user.id === user?.id)
+  const [upsertLadder, { loading: savingLadder }] = useMutation(UPSERT_LADDER_MUTATION, {
+    refetchQueries: [{ query: LADDER_RANKING_QUERY, variables: { exerciseId } }],
+  })
+  const busy = isSaving || savingLadder
 
   const show = (value: number, inUnit: WeightUnit) => {
     const shown = isWeight ? fromKg(value, inUnit) : value
@@ -127,8 +152,10 @@ export default function UpsertMarkModal({
 
   // Con reps + peso se compite por puntos, igual que en el ranking.
   const repsValue = parseInt(reps, 10) || 0
-  const score = withReps ? repsValue * amount : amount
-  const best = withReps ? (currentReps ?? 0) * (currentAmount ?? 0) : currentAmount ?? 0
+  const score = ladder ? ladderReps(topStep) * (withReps ? amount : 1) : withReps ? repsValue * amount : amount
+  const best = ladder
+    ? myLadder?.value ?? 0
+    : withReps ? (currentReps ?? 0) * (currentAmount ?? 0) : currentAmount ?? 0
   const difference = score - best
   const isRecord = best > 0 && difference > 0.05
   const describe = (value: number) =>
@@ -152,11 +179,29 @@ export default function UpsertMarkModal({
     : ''
 
   const handleNext = () => {
-    if (repsValue < 1) return setError('Mueve la regla o escribe cuántas hiciste')
+    if (ladder && !done) return setError(`Marca al menos el escalón de ${FIRST_STEP}`)
+    if (!ladder && repsValue < 1) return setError('Mueve la regla o escribe cuántas hiciste')
     setError('')
     setStep('amount')
   }
+  const saveLadder = async () => {
+    if (!done) return setError(`Marca al menos el escalón de ${FIRST_STEP}`)
+    if (withReps && !(amount > 0)) return setError('Pon algún disco o escribe el peso')
+    try {
+      const result = await upsertLadder({
+        variables: { input: { exerciseId, topStep, weight: withReps ? amount : undefined } },
+      })
+      if (!result.data?.upsertLadder) return
+      store.setLadder(exerciseName, null)
+      onClose()
+      showSuccessToast(`Escalera guardada: hasta ${topStep}`)
+      if (isRecord) celebrate(`${exerciseName}: +${describe(difference)}`)
+    } catch (e: any) {
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+    }
+  }
   const handleSave = async () => {
+    if (ladder) return saveLadder()
     if (!(amount > 0)) return setError(isWeight ? 'Pon algún disco o escribe el peso' : 'Mueve la regla o escribe tu marca')
     const saved = await onSave(
       withReps
@@ -178,9 +223,17 @@ export default function UpsertMarkModal({
         {withReps ? ` · ${onRepsStep ? 1 : 2} de 2` : ''}
       </Text>
 
+      {canLadder && (onRepsStep || !withReps) && (
+        <View style={{ marginTop: 10 }}>
+          <LadderToggle ladder={ladder} onChange={(next) => { setError(''); store.setLadderMode(exerciseName, next) }} />
+        </View>
+      )}
+
       {/* Misma altura en los dos pasos, para que la ventana no salte. */}
       <View style={{ minHeight: withReps ? 350 : undefined, justifyContent: 'center', paddingVertical: 10 }}>
-        {onRepsStep ? (
+        {ladder && (onRepsStep || !withReps) ? (
+          <LadderSteps exerciseName={exerciseName} bestStep={myLadder?.topStep} />
+        ) : onRepsStep ? (
           <>
             <BigNumberInput
               value={reps}
@@ -255,21 +308,21 @@ export default function UpsertMarkModal({
       <TouchableOpacity
         onPress={onRepsStep ? handleNext : handleSave}
         accessibilityRole="button"
-        disabled={isSaving}
+        disabled={busy}
         style={{
           backgroundColor: colors.primary,
           borderRadius: 26,
           minHeight: 52,
           alignItems: 'center',
           justifyContent: 'center',
-          opacity: isSaving ? 0.6 : 1,
+          opacity: busy ? 0.6 : 1,
         }}
       >
-        {isSaving ? (
+        {busy ? (
           <ActivityIndicator color={colors.onColor} />
         ) : (
           <Text style={{ color: colors.onColor, fontWeight: '700', fontSize: 17 }}>
-            {onRepsStep ? 'Siguiente: peso' : 'Guardar'}
+            {onRepsStep ? 'Siguiente: peso' : ladder ? 'Guardar escalera' : 'Guardar'}
           </Text>
         )}
       </TouchableOpacity>
@@ -278,13 +331,13 @@ export default function UpsertMarkModal({
         // En el primer paso ocupa su sitio sin verse: el botón principal no se mueve.
         <TouchableOpacity
           onPress={() => { setError(''); setStep('reps') }}
-          disabled={onRepsStep || isSaving}
+          disabled={onRepsStep || busy}
           accessibilityElementsHidden={onRepsStep}
           accessibilityRole="button"
           style={{ minHeight: 48, alignItems: 'center', justifyContent: 'center', opacity: onRepsStep ? 0 : 1 }}
         >
           <Text style={{ color: colors.textSecondary, fontSize: 15 }}>
-            {onRepsStep ? ' ' : `Volver a ${repsValue} reps`}
+            {onRepsStep ? ' ' : ladder ? 'Volver a la escalera' : `Volver a ${repsValue} reps`}
           </Text>
         </TouchableOpacity>
       )}

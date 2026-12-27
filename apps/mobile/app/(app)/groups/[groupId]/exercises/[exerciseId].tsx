@@ -25,6 +25,8 @@ import ScreenHeader from '@/components/ui/ScreenHeader'
 import { Podium } from '@/components/ranking/Podium'
 import { formatNumber } from '@/utils/format'
 import { RankingRow } from '@/components/ranking/RankingRow'
+import { LadderRanking } from '@/components/ranking/LadderRanking'
+import { LadderToggle } from '@/components/exercises/LadderToggle'
 import { RANKING_UNIT_LABELS, UNIT_LABELS } from '@/constants/units'
 
 export default function ExerciseDetailScreen() {
@@ -58,6 +60,7 @@ export default function ExerciseDetailScreen() {
   const { user: currentUser } = useAuth()
 
   const [showUpsert, setShowUpsert] = useState(false)
+  const [ladderView, setLadderView] = useState(false)
   const [showDispute, setShowDispute] = useState<string | null>(null)
   const [disputeVotingPerformanceId, setDisputeVotingPerformanceId] = useState<string | null>(null)
   const [showMenu, setShowMenu] = useState(false)
@@ -222,6 +225,9 @@ export default function ExerciseDetailScreen() {
     }
   }
 
+  const hasLadder = exercise?.unit === 'REPS' || exercise?.unit === 'REPS_AND_WEIGHT'
+  const showLadder = hasLadder && ladderView
+
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <ScreenHeader
@@ -307,7 +313,7 @@ export default function ExerciseDetailScreen() {
         <ExerciseDetailSkeleton />
       ) : (
       <FlatList
-        data={ranking}
+        data={showLadder ? [] : ranking}
         keyExtractor={(item: any) => item.id}
         refreshControl={<RefreshControl refreshing={isLoading} onRefresh={refetch} tintColor={colors.primary} />}
         contentContainerStyle={{ paddingBottom: 100 }}
@@ -401,8 +407,15 @@ export default function ExerciseDetailScreen() {
               )}
             </View>
 
+            {hasLadder && (
+              <View style={{ paddingHorizontal: 16, marginBottom: 14 }}>
+                <LadderToggle ladder={ladderView} onChange={setLadderView} />
+              </View>
+            )}
+            {showLadder && <LadderRanking exerciseId={exId} />}
+
             {/* --- TOP 3 DESTACADO (usando Podium) --- */}
-            {top3.length > 0 && (
+            {!showLadder && top3.length > 0 && (
               <View style={{ paddingHorizontal: 16, marginBottom: 16 }}>
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 12 }}>
                   <Ionicons name="trophy" size={22} color={colors.primaryText} />
@@ -422,7 +435,7 @@ export default function ExerciseDetailScreen() {
             )}
 
             {/* --- RANKING COMPLETO header --- */}
-            {ranking.length > 0 && (
+            {!showLadder && ranking.length > 0 && (
               <View style={{ paddingHorizontal: 16, marginBottom: 8, marginTop: 4 }}>
                 <Text style={{ fontSize: 18, fontWeight: '600', color: colors.text }}>
                   Ranking ({ranking.length})
@@ -436,7 +449,7 @@ export default function ExerciseDetailScreen() {
             )}
           </View>
         }
-        ListEmptyComponent={
+        ListEmptyComponent={showLadder ? null : (
           <View style={{ alignItems: 'center', paddingTop: 40, paddingHorizontal: 16 }}>
             <Text style={{ color: colors.textSecondary, fontSize: 15 }}>
               No hay marcas registradas aún
@@ -445,7 +458,7 @@ export default function ExerciseDetailScreen() {
               ¡Registra tu primera marca para empezar a competir!
             </Text>
           </View>
-        }
+        )}
         renderItem={({ item }: any) => (
           <View style={{ paddingHorizontal: 16 }}>
             <RankingRow
@@ -485,6 +498,7 @@ export default function ExerciseDetailScreen() {
         }}
         unit={exercise?.unit || ''}
         exerciseName={exercise?.name || ''}
+        exerciseId={exId}
         current={myPerformance}
         isSaving={isUpserting}
       />

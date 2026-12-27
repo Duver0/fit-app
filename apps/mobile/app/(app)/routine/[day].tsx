@@ -543,6 +543,7 @@ export default function RoutineDayScreen() {
           }}
           unit={showEditMark.unit}
           exerciseName={showEditMark.exerciseName}
+          exerciseId={showEditMark.exerciseId}
           current={showEditMark.currentPerf}
           isSaving={savingMark}
         />
