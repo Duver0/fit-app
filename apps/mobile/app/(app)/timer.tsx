@@ -6,6 +6,7 @@ import {
   ScrollView,
   Switch,
 } from 'react-native'
+import { Image } from 'expo-image'
 import { Ionicons } from '@expo/vector-icons'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake'
@@ -15,6 +16,7 @@ import { useCoreTimer, TimerConfig, segmentLabel, allowedRestModes, normalizeRes
 import { PlanPreview } from '@/components/timer/PlanPreview'
 import { ProposedExercise } from '@/components/timer/ProposedExercise'
 import { buildPlan, swapExercise, workSlots } from '@/utils/corePlan'
+import { corePhotos } from '@/constants/coreExercises'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
 
@@ -145,10 +147,18 @@ export default function TimerScreen() {
   useEffect(shufflePlan, [shufflePlan])
   const swapAt = (index: number) => setPlan((current) => swapExercise(current, index))
 
-  // Durante el trabajo toca el actual; en intervalos y descansos, el siguiente.
+  // En el trabajo se muestra el actual y en los descansos largos, el siguiente.
+  // En los intervalos solo se ve el tiempo.
   const isWork = timer.currentSegment?.type === 'work'
   const planIndex = (timer.currentSegment?.exercise ?? 1) - (isWork ? 1 : 0)
-  const planItem = proposing ? plan[planIndex] : undefined
+  const planItem = proposing && timer.currentSegment?.type !== 'interval' ? plan[planIndex] : undefined
+
+  // Se cargan las fotos por adelantado para que no aparezcan tarde.
+  useEffect(() => {
+    if (!proposing) return
+    const urls = plan.flatMap(({ exercise }) => corePhotos(exercise) ?? [])
+    if (urls.length > 0) Image.prefetch(urls)
+  }, [plan, proposing])
 
   const totalMin = Math.floor(settings.totalSeconds / 60)
 
