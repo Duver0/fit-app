@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useAuthStore } from '@/stores/authStore'
 import TabBarButton from '@/components/ui/TabBarButton'
+import { ImageViewer } from '@/components/ui/ImageViewer'
 import { useNotifications } from '@/hooks/useNotifications'
 
 export default function AppLayout() {
@@ -97,6 +98,7 @@ export default function AppLayout() {
           }}
         />
       </Tabs>
+      <ImageViewer />
     </View>
   )
 }

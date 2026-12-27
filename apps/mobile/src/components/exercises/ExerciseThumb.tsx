@@ -1,4 +1,5 @@
-import { Text, View } from 'react-native'
+import { Text, TouchableOpacity, View } from 'react-native'
+import { useImageViewer } from '@/components/ui/ImageViewer'
 import ImageWithFallback from '@/components/ui/ImageWithFallback'
 import { getImageUrl } from '@/lib/api'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -6,14 +7,23 @@ import { useTheme } from '@/theme/ThemeProvider'
 interface ExerciseThumbProps {
   exercise: { name: string; imageUrl?: string | null }
   size?: number
+  /** Al tocarla se ve en grande. */
+  zoomable?: boolean
 }
 
 /** Miniatura cuadrada de un ejercicio; sin imagen muestra su inicial. */
-export function ExerciseThumb({ exercise, size = 48 }: ExerciseThumbProps) {
+export function ExerciseThumb({ exercise, size = 48, zoomable = false }: ExerciseThumbProps) {
   const { colors } = useTheme()
+  const open = useImageViewer((s) => s.open)
+  const uri = getImageUrl(exercise.imageUrl)
+
+  const Box: any = zoomable && uri ? TouchableOpacity : View
 
   return (
-    <View
+    <Box
+      onPress={zoomable && uri ? () => open({ uri, title: exercise.name }) : undefined}
+      accessibilityRole={zoomable && uri ? 'imagebutton' : undefined}
+      accessibilityLabel={zoomable && uri ? `Ver imagen de ${exercise.name}` : undefined}
       style={{
         width: size,
         height: size,
@@ -26,7 +36,7 @@ export function ExerciseThumb({ exercise, size = 48 }: ExerciseThumbProps) {
       }}
     >
       <ImageWithFallback
-        source={{ uri: getImageUrl(exercise.imageUrl) }}
+        source={{ uri }}
         style={{ width: size, height: size, borderRadius: 12 }}
         resizeMode="cover"
         fallback={
@@ -35,6 +45,6 @@ export function ExerciseThumb({ exercise, size = 48 }: ExerciseThumbProps) {
           </Text>
         }
       />
-    </View>
+    </Box>
   )
 }

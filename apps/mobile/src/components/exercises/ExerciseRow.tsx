@@ -28,7 +28,7 @@ export function ExerciseRow({ groupId, exercise }: { groupId: string; exercise: 
         alignItems: 'center',
       }}
     >
-      <ExerciseThumb exercise={exercise} />
+      <ExerciseThumb exercise={exercise} zoomable />
       <View style={{ flex: 1 }}>
         <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }} numberOfLines={1}>
           {exercise.name}

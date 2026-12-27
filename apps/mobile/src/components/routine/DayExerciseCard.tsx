@@ -49,7 +49,7 @@ export function DayExerciseCard({
     >
       <View style={{ flexDirection: 'row', alignItems: 'center' }}>
         {/* Al ordenar, los botones necesitan ese espacio */}
-        {!editing && <ExerciseThumb exercise={item.exercise} />}
+        {!editing && <ExerciseThumb exercise={item.exercise} zoomable />}
         <View style={{ flex: 1, minWidth: 0, marginRight: 12 }}>
           <Text numberOfLines={2} style={{ fontSize: 16, fontWeight: '600', color: colors.text }}>
             {item.exercise.name}
