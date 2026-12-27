@@ -27,6 +27,8 @@ import { formatNumber } from '@/utils/format'
 import { RankingRow } from '@/components/ranking/RankingRow'
 import { LadderRanking } from '@/components/ranking/LadderRanking'
 import { LadderToggle } from '@/components/exercises/LadderToggle'
+import { MyLadderCard } from '@/components/ranking/MyLadderCard'
+import { useMarkInputStore } from '@/stores/markInputStore'
 import { RANKING_UNIT_LABELS, UNIT_LABELS } from '@/constants/units'
 
 export default function ExerciseDetailScreen() {
@@ -360,7 +362,9 @@ export default function ExerciseDetailScreen() {
 
             {/* --- TU MARCA (compacto) --- */}
             <View style={{ paddingHorizontal: 16, marginBottom: 12 }}>
-              {myPerformance?.value ? (
+              {showLadder ? (
+                <MyLadderCard exerciseId={exId} onPress={() => { useMarkInputStore.getState().setLadderMode(exercise?.name || '', true); setShowUpsert(true) }} />
+              ) : myPerformance?.value ? (
                 <TouchableOpacity
                   onPress={() => setShowUpsert(true)}
                   accessibilityRole="button"

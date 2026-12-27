@@ -3,7 +3,7 @@ import { useMutation, useQuery } from '@apollo/client'
 import { ActivityIndicator, Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { BigNumberInput } from '@/components/exercises/BigNumberInput'
-import { LadderSteps, useLadderDone } from '@/components/exercises/LadderSteps'
+import { LadderSteps } from '@/components/exercises/LadderSteps'
 import { LadderToggle } from '@/components/exercises/LadderToggle'
 import { PlateLoader } from '@/components/exercises/PlateLoader'
 import { Ruler, type RulerScale } from '@/components/exercises/Ruler'
@@ -83,8 +83,7 @@ export default function UpsertMarkModal({
   // La escalera se guarda aparte: su propia marca y su propio ranking.
   const canLadder = withReps || unit === 'REPS'
   const ladder = canLadder && !!store.ladderModes[exerciseName]
-  const done = useLadderDone(exerciseName)
-  const topStep = FIRST_STEP + done - 1
+  const [topStep, setTopStep] = useState(0)
   const { user } = useAuth()
   const { data: ladderData } = useQuery(LADDER_RANKING_QUERY, {
     variables: { exerciseId },
@@ -114,6 +113,7 @@ export default function UpsertMarkModal({
     const amountAtStart = start > 0 ? start : isWeight ? toKg(BARS[startUnit][bar], startUnit) : 0
 
     setStep(withReps ? 'reps' : 'amount')
+    setTopStep(0)
     setReps(currentReps ? String(currentReps) : '')
     setWeightUnit(startUnit)
     setBarIndex(bar)
@@ -179,20 +179,19 @@ export default function UpsertMarkModal({
     : ''
 
   const handleNext = () => {
-    if (ladder && !done) return setError(`Marca al menos el escalón de ${FIRST_STEP}`)
+    if (ladder && !topStep) return setError('Toca el escalón en el que terminaste')
     if (!ladder && repsValue < 1) return setError('Mueve la regla o escribe cuántas hiciste')
     setError('')
     setStep('amount')
   }
   const saveLadder = async () => {
-    if (!done) return setError(`Marca al menos el escalón de ${FIRST_STEP}`)
+    if (!topStep) return setError('Toca el escalón en el que terminaste')
     if (withReps && !(amount > 0)) return setError('Pon algún disco o escribe el peso')
     try {
       const result = await upsertLadder({
         variables: { input: { exerciseId, topStep, weight: withReps ? amount : undefined } },
       })
       if (!result.data?.upsertLadder) return
-      store.setLadder(exerciseName, null)
       onClose()
       showSuccessToast(`Escalera guardada: hasta ${topStep}`)
       if (isRecord) celebrate(`${exerciseName}: +${describe(difference)}`)
@@ -232,7 +231,7 @@ export default function UpsertMarkModal({
       {/* Misma altura en los dos pasos, para que la ventana no salte. */}
       <View style={{ minHeight: withReps ? 350 : undefined, justifyContent: 'center', paddingVertical: 10 }}>
         {ladder && (onRepsStep || !withReps) ? (
-          <LadderSteps exerciseName={exerciseName} bestStep={myLadder?.topStep} />
+          <LadderSteps topStep={topStep} onChange={(next) => { setTopStep(next); setError('') }} bestStep={myLadder?.topStep} />
         ) : onRepsStep ? (
           <>
             <BigNumberInput

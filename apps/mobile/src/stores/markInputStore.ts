@@ -15,17 +15,6 @@ interface MarkInputState {
   /** Ejercicios que la persona hace en escalera, por nombre. */
   ladderModes: Record<string, boolean>
   setLadderMode: (exerciseName: string, ladder: boolean) => void
-  /** Escalera a medias, para no perderla si se cierra la ventana. */
-  ladders: Record<string, LadderProgress>
-  setLadder: (exerciseName: string, progress: LadderProgress | null) => void
-}
-
-export interface LadderProgress {
-  /** Escalones completados. */
-  done: number
-  /** Momento en que acaba el descanso. */
-  restUntil: number
-  updatedAt: number
 }
 
 /** Preferencias al registrar marcas, para no volver a elegirlas cada vez. */
@@ -40,14 +29,6 @@ export const useMarkInputStore = create<MarkInputState>()(
       ladderModes: {},
       setLadderMode: (exerciseName, ladder) =>
         set((s) => ({ ladderModes: { ...s.ladderModes, [exerciseName]: ladder } })),
-      ladders: {},
-      setLadder: (exerciseName, progress) =>
-        set((s) => {
-          const ladders = { ...s.ladders }
-          if (progress) ladders[exerciseName] = progress
-          else delete ladders[exerciseName]
-          return { ladders }
-        }),
     }),
     { name: 'mark-input-storage', storage: createJSONStorage(() => AsyncStorage) },
   ),

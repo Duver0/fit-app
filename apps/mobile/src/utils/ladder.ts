@@ -1,5 +1,4 @@
 export const FIRST_STEP = 3
-export const REST_SECONDS = 15
 
 /** Reps totales de una escalera: 3 + 4 + … + último escalón. */
 export const ladderReps = (topStep: number) =>
