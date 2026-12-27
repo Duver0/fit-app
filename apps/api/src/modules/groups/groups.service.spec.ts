@@ -117,4 +117,54 @@ describe('GroupsService', () => {
       await expect(service.delete('group-1', 'user-2')).rejects.toThrow(ForbiddenException)
     })
   })
+
+  describe('leaveGroup', () => {
+    const exercise = { id: 'ex-1', name: 'Remo', unit: 'KG', imageUrl: 'img' }
+
+    function mockTx(items: any[]) {
+      const tx = {
+        routineExercise: {
+          findMany: jest.fn().mockResolvedValue(items),
+          findUnique: jest.fn().mockResolvedValue(null),
+          update: jest.fn(),
+          delete: jest.fn(),
+        },
+        group: { findFirst: jest.fn().mockResolvedValue({ id: 'own-group' }) },
+        exercise: { upsert: jest.fn().mockResolvedValue({ id: 'own-ex' }) },
+        performanceRecord: {
+          findUnique: jest.fn().mockResolvedValue({ value: 80, deletedAt: null }),
+          upsert: jest.fn(),
+        },
+        groupMember: { deleteMany: jest.fn() },
+      }
+      ;(prisma as any).$transaction = jest.fn((cb: any) => cb(tx))
+      jest.spyOn(prisma.group, 'findUnique').mockResolvedValue(mockGroup as any)
+      return tx
+    }
+
+    it('convierte en propios los ejercicios de la rutina, con su marca, y sale', async () => {
+      const tx = mockTx([{ id: 're-1', dayId: 'day-1', exercise }])
+
+      await service.leaveGroup('group-1', 'user-2')
+
+      expect(tx.performanceRecord.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: expect.objectContaining({ exerciseId: 'own-ex', groupId: 'own-group', value: 80 }),
+        }),
+      )
+      expect(tx.routineExercise.update).toHaveBeenCalledWith({
+        where: { id: 're-1' },
+        data: { exerciseId: 'own-ex' },
+      })
+      expect(tx.groupMember.deleteMany).toHaveBeenCalledWith({
+        where: { groupId: 'group-1', userId: 'user-2' },
+      })
+    })
+
+    it('no deja salir a quien creó el grupo', async () => {
+      const tx = mockTx([])
+      await expect(service.leaveGroup('group-1', 'user-1')).rejects.toThrow(ForbiddenException)
+      expect(tx.groupMember.deleteMany).not.toHaveBeenCalled()
+    })
+  })
 })

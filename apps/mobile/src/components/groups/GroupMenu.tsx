@@ -10,9 +10,10 @@ interface GroupMenuProps {
   onChangeImage: () => void
   onCategories: () => void
   onDelete: () => void
+  onLeave: () => void
 }
 
-export function GroupMenu({ visible, onClose, isOwner, onEdit, onChangeImage, onCategories, onDelete }: GroupMenuProps) {
+export function GroupMenu({ visible, onClose, isOwner, onEdit, onChangeImage, onCategories, onDelete, onLeave }: GroupMenuProps) {
   const { colors } = useTheme()
 
   return (
@@ -44,6 +45,13 @@ export function GroupMenu({ visible, onClose, isOwner, onEdit, onChangeImage, on
               <TouchableOpacity onPress={onDelete} style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
                 <Ionicons name="trash-outline" size={18} color={colors.errorText} />
                 <Text style={{ color: colors.errorText, fontSize: 14 }}>Eliminar grupo</Text>
+              </TouchableOpacity>
+            )}
+            {/* Quien lo creó no puede salir: solo eliminarlo */}
+            {!isOwner && (
+              <TouchableOpacity onPress={onLeave} accessibilityRole="button" style={{ flexDirection: 'row', alignItems: 'center', gap: 10, padding: 14 }}>
+                <Ionicons name="exit-outline" size={18} color={colors.errorText} />
+                <Text style={{ color: colors.errorText, fontSize: 14 }}>Salir del grupo</Text>
               </TouchableOpacity>
             )}
           </View>

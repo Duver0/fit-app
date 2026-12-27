@@ -96,6 +96,12 @@ export const DELETE_GROUP_MUTATION = gql`
   }
 `
 
+export const LEAVE_GROUP_MUTATION = gql`
+  mutation LeaveGroup($groupId: String!) {
+    leaveGroup(groupId: $groupId)
+  }
+`
+
 export const REMOVE_MEMBER_MUTATION = gql`
   mutation RemoveMember($groupId: String!, $userId: String!) {
     removeMember(groupId: $groupId, userId: $userId)

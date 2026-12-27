@@ -1,5 +1,6 @@
 import { Injectable, ForbiddenException, NotFoundException } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
+import { personalGroupId } from '../../common/personal-group'
 
 @Injectable()
 export class GroupsService {
@@ -75,9 +76,61 @@ export class GroupsService {
   async removeMember(groupId: string, memberId: string, actorId: string) {
     const group = await this.prisma.group.findUnique({ where: { id: groupId } })
     if (!group || group.ownerId !== actorId) throw new ForbiddenException()
-    await this.prisma.groupMember.deleteMany({ where: { groupId, userId: memberId } })
+    await this.removeFromGroup(groupId, memberId)
 
     return true
+  }
+
+  /**
+   * Saca a alguien del grupo sin romper su rutina: los ejercicios del grupo que
+   * tenía en ella pasan a ser propios (sin grupo), con su marca.
+   */
+  private async removeFromGroup(groupId: string, userId: string) {
+    await this.prisma.$transaction(
+      async (tx) => {
+        const items = await tx.routineExercise.findMany({
+          where: { day: { userId }, exercise: { groupId } },
+          include: { exercise: true },
+        })
+        if (items.length > 0) {
+          const ownGroupId = await personalGroupId(tx, userId)
+          for (const { id, dayId, exercise } of items) {
+            const { name, unit, imageUrl } = exercise
+            const own = await tx.exercise.upsert({
+              where: { groupId_name_unit: { groupId: ownGroupId, name, unit } },
+              update: {},
+              create: { groupId: ownGroupId, name, unit, imageUrl, createdBy: userId },
+            })
+            const mark = await tx.performanceRecord.findUnique({
+              where: { exerciseId_userId_groupId: { exerciseId: exercise.id, userId, groupId } },
+            })
+            const valid = mark && !mark.deletedAt ? mark : null
+            await tx.performanceRecord.upsert({
+              where: {
+                exerciseId_userId_groupId: { exerciseId: own.id, userId, groupId: ownGroupId },
+              },
+              update: {},
+              create: {
+                exerciseId: own.id,
+                userId,
+                groupId: ownGroupId,
+                value: valid?.value ?? 0,
+                reps: valid?.reps,
+                weight: valid?.weight,
+                recordedAt: valid?.recordedAt,
+              },
+            })
+            const repeated = await tx.routineExercise.findUnique({
+              where: { dayId_exerciseId: { dayId, exerciseId: own.id } },
+            })
+            if (repeated) await tx.routineExercise.delete({ where: { id } })
+            else await tx.routineExercise.update({ where: { id }, data: { exerciseId: own.id } })
+          }
+        }
+        await tx.groupMember.deleteMany({ where: { groupId, userId } })
+      },
+      { timeout: 20000 },
+    )
   }
 
   async adminUpdate(id: string, data: { name?: string; description?: string }) {
@@ -102,7 +155,7 @@ export class GroupsService {
     const group = await this.prisma.group.findUnique({ where: { id: groupId } })
     if (!group) throw new NotFoundException()
     if (group.ownerId === userId) throw new ForbiddenException('Owner cannot leave the group. Transfer ownership or delete the group first.')
-    await this.prisma.groupMember.deleteMany({ where: { groupId, userId } })
+    await this.removeFromGroup(groupId, userId)
 
     return true
   }

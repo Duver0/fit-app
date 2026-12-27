@@ -5,7 +5,7 @@ import { router, useLocalSearchParams } from 'expo-router'
 import { useQuery, useMutation } from '@apollo/client'
 import { useTheme } from '@/theme/ThemeProvider'
 import { useAuthStore } from '@/stores/authStore'
-import { EXERCISES_QUERY, GROUP_QUERY, MY_GROUPS_QUERY, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
+import { EXERCISES_QUERY, GROUP_QUERY, MY_GROUPS_QUERY, UPDATE_GROUP_MUTATION, DELETE_GROUP_MUTATION, LEAVE_GROUP_MUTATION, DELETE_EXERCISE_CATEGORY_MUTATION } from '@/graphql'
 import { getImageUrl } from '@/lib/api'
 import { showSuccessToast, showErrorToast } from '@/lib/toast'
 import { CreateExerciseModal } from '@/components/exercises/CreateExerciseModal'
@@ -42,6 +42,18 @@ export default function GroupDashboardScreen() {
   const [deleteGroupMutation] = useMutation(DELETE_GROUP_MUTATION, {
     refetchQueries: [{ query: MY_GROUPS_QUERY }],
   })
+  const [leaveGroupMutation] = useMutation(LEAVE_GROUP_MUTATION, {
+    refetchQueries: [{ query: MY_GROUPS_QUERY }, 'MyExercisesForRoutine', 'MyRoutineDays', 'RoutineDay'],
+    onError: (e) => showErrorToast(e.message),
+  })
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false)
+  const handleLeaveGroup = async () => {
+    setShowLeaveConfirm(false)
+    const { data } = await leaveGroupMutation({ variables: { groupId } })
+    if (!data?.leaveGroup) return
+    showSuccessToast('Saliste del grupo')
+    router.replace('/(app)/groups')
+  }
   const [deleteCategory] = useMutation(DELETE_EXERCISE_CATEGORY_MUTATION, {
     refetchQueries: [{ query: GROUP_QUERY, variables: { id: groupId } }, { query: EXERCISES_QUERY, variables: { groupId } }],
   })
@@ -140,6 +152,7 @@ export default function GroupDashboardScreen() {
       <GroupMenu
         visible={showMenu}
         onClose={() => setShowMenu(false)}
+        onLeave={() => { setShowMenu(false); setShowLeaveConfirm(true) }}
         isOwner={!!isOwner}
         onEdit={handleEditGroup}
         onChangeImage={handleChangeImage}
@@ -294,6 +307,15 @@ export default function GroupDashboardScreen() {
         groupId={groupId!}
       />
 
+      <ConfirmModal
+        visible={showLeaveConfirm}
+        title="Salir del grupo"
+        message={`Dejarás de ver "${group?.name ?? ''}". Sus ejercicios que tengas en la rutina quedan como tuyos, con tu marca. Para volver necesitas una invitación.`}
+        confirmLabel="Salir"
+        confirmDestructive
+        onCancel={() => setShowLeaveConfirm(false)}
+        onConfirm={handleLeaveGroup}
+      />
       <ConfirmModal
         visible={showDeleteConfirm}
         title="Eliminar grupo"

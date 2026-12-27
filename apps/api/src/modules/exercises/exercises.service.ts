@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nest
 import { PrismaService } from '../../prisma/prisma.service'
 import { ExerciseUnit } from '@prisma/client'
 import { ExerciseImageService } from './exercise-image.service'
+import { personalGroupId } from '../../common/personal-group'
 
 @Injectable()
 export class ExercisesService {
@@ -27,27 +28,8 @@ export class ExercisesService {
     return exercise
   }
 
-  /** El grupo oculto del usuario; se crea la primera vez que lo necesita. */
-  private async personalGroupId(userId: string) {
-    const existing = await this.prisma.group.findFirst({
-      where: { ownerId: userId, isPersonal: true },
-      select: { id: true },
-    })
-    if (existing) return existing.id
-    const group = await this.prisma.group.create({
-      data: {
-        name: 'Mis ejercicios',
-        ownerId: userId,
-        isPersonal: true,
-        members: { create: { userId, role: 'OWNER' } },
-      },
-      select: { id: true },
-    })
-    return group.id
-  }
-
   async create(userId: string, data: { groupId?: string; name: string; unit?: string; categoryId?: string; imageUrl?: string }) {
-    const groupId = data.groupId || (await this.personalGroupId(userId))
+    const groupId = data.groupId || (await personalGroupId(this.prisma, userId))
     const membership = await this.prisma.groupMember.findFirst({
       where: { groupId, userId },
     })
