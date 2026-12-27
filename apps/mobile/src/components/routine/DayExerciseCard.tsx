@@ -56,7 +56,7 @@ export function DayExerciseCard({
           </Text>
           <View style={{ marginTop: 4 }}>
             {ladder ? (
-              <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 16 }}>
+              <Text numberOfLines={2} style={{ color: colors.textSecondary, fontSize: 16 }}>
                 <Text style={{ color: colors.primaryText, fontWeight: '800' }}>{mark ? `↗ ${mark.topStep}` : '↗ escalera'}</Text>
                 {mark ? ' · ' : ''}
                 {mark ? <Text style={{ color: colors.text, fontWeight: '700' }}>{ladderReps(mark.topStep)}</Text> : null}

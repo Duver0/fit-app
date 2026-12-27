@@ -83,7 +83,8 @@ export default function UpsertMarkModal({
   // La escalera se guarda aparte: su propia marca y su propio ranking.
   const canLadder = withReps || unit === 'REPS'
   const ladder = canLadder && !!store.ladderModes[exerciseName]
-  const [topStep, setTopStep] = useState(0)
+  /** Escalón tocado; null mientras no se toque: entonces vale el de tu marca. */
+  const [pickedStep, setPickedStep] = useState<number | null>(null)
   const { user } = useAuth()
   const { data: ladderData } = useQuery(LADDER_RANKING_QUERY, {
     variables: { exerciseId },
@@ -94,6 +95,7 @@ export default function UpsertMarkModal({
     refetchQueries: [{ query: LADDER_RANKING_QUERY, variables: { exerciseId } }],
   })
   const busy = isSaving || savingLadder
+  const topStep = pickedStep ?? myLadder?.topStep ?? 0
 
   const show = (value: number, inUnit: WeightUnit) => {
     const shown = isWeight ? fromKg(value, inUnit) : value
@@ -113,7 +115,7 @@ export default function UpsertMarkModal({
     const amountAtStart = start > 0 ? start : isWeight ? toKg(BARS[startUnit][bar], startUnit) : 0
 
     setStep(withReps ? 'reps' : 'amount')
-    setTopStep(0)
+    setPickedStep(null)
     setReps(currentReps ? String(currentReps) : '')
     setWeightUnit(startUnit)
     setBarIndex(bar)
@@ -121,6 +123,17 @@ export default function UpsertMarkModal({
     setText(show(amountAtStart, startUnit))
     setError('')
   }, [visible, currentReps, currentAmount])
+
+  // La escalera tiene su propio peso: se parte de él, y al volver a normales, del otro.
+  useEffect(() => {
+    if (!visible || !withReps) return
+    const start = (ladder ? myLadder?.weight : null) ?? currentAmount ?? 0
+    if (!(start > 0)) return
+    const startUnit = store.units[exerciseName] ?? guessUnit(start, store.unit)
+    if (fromKg(start, startUnit) < BARS[startUnit][barIndex]) setBarIndex(BARS[startUnit].length - 1)
+    setAmount(start)
+    setText(show(start, startUnit))
+  }, [visible, ladder, myLadder?.weight])
 
   const plateSet = weightPlates(weightUnit, BARS[weightUnit][barIndex])
   const shownValue = parseDecimal(text) || 0
@@ -231,7 +244,7 @@ export default function UpsertMarkModal({
       {/* Misma altura en los dos pasos, para que la ventana no salte. */}
       <View style={{ minHeight: withReps ? 350 : undefined, justifyContent: 'center', paddingVertical: 10 }}>
         {ladder && (onRepsStep || !withReps) ? (
-          <LadderSteps topStep={topStep} onChange={(next) => { setTopStep(next); setError('') }} bestStep={myLadder?.topStep} />
+          <LadderSteps topStep={topStep} onChange={(next) => { setPickedStep(next); setError('') }} bestStep={myLadder?.topStep} />
         ) : onRepsStep ? (
           <>
             <BigNumberInput
