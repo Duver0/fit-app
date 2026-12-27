@@ -38,6 +38,7 @@ export default function BottomSheetModal({
     <Pressable
       style={styles.backdrop}
       onPress={onClose}
+      accessibilityLabel="Cerrar"
     >
       <Pressable
         onPress={(e) => e.stopPropagation()} // stop propagation to backdrop

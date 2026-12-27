@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { PanResponder, Platform, Text, TextInput, TouchableOpacity, Vibration, View } from 'react-native'
-import { Ionicons } from '@expo/vector-icons'
+import { PanResponder, Platform, Text, Vibration, View } from 'react-native'
 import { useTheme } from '@/theme/ThemeProvider'
 import { formatNumber, parseDecimal } from '@/utils/format'
 
@@ -13,13 +12,11 @@ export interface RulerScale {
   major: number
 }
 
-interface RulerInputProps {
+interface RulerProps {
   /** Texto del número: se puede escribir a mano, así que puede estar vacío o a medias. */
   value: string
   onChange: (value: string) => void
   scale: RulerScale
-  unit: string
-  accessibilityLabel: string
   /** Marca actual, señalada en la regla. */
   best?: number | null
 }
@@ -33,8 +30,8 @@ const clamp = (value: number, { min, max }: RulerScale) => Math.min(max, Math.ma
 const snap = (value: number, scale: RulerScale) =>
   clamp(Math.round((Math.round(value / scale.step) * scale.step) * 1000) / 1000, scale)
 
-/** Número grande con regla deslizante: se arrastra, se ajusta con −/+ o se escribe. */
-export function RulerInput({ value, onChange, scale, unit, accessibilityLabel, best }: RulerInputProps) {
+/** Regla deslizante para elegir un número: se arrastra o se lanza con el dedo. */
+export function Ruler({ value, onChange, scale, best }: RulerProps) {
   const { colors } = useTheme()
   const parsed = parseDecimal(value)
   const current = Number.isNaN(parsed) ? null : parsed
@@ -119,12 +116,6 @@ export function RulerInput({ value, onChange, scale, unit, accessibilityLabel, b
     // Solo usa refs: se crea una vez.
   }, [])
 
-  const nudge = (direction: 1 | -1) => {
-    stop()
-    const from = current === null ? scale.min - scale.step : current
-    moveTo(snap(from + direction * scale.step, scale))
-  }
-
   const center = position / scale.step
   const reach = Math.ceil(width / 2 / GAP) + 1
   const ticks = []
@@ -135,98 +126,46 @@ export function RulerInput({ value, onChange, scale, unit, accessibilityLabel, b
   }
   const bestX = best ? width / 2 + (best / scale.step - center) * GAP : null
 
-  const button = (direction: 1 | -1) => (
-    <TouchableOpacity
-      onPress={() => nudge(direction)}
-      accessibilityRole="button"
-      accessibilityLabel={`${accessibilityLabel} ${direction > 0 ? 'aumentar' : 'disminuir'}`}
+  return (
+    <View
+      {...pan.panHandlers}
+      testID="regla"
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      // El número de arriba ya es accesible y editable; la regla es un atajo táctil.
+      importantForAccessibility="no-hide-descendants"
       style={{
-        width: 48,
-        height: 48,
-        borderRadius: 24,
-        borderWidth: 1,
-        borderColor: colors.border,
-        backgroundColor: colors.background,
-        alignItems: 'center',
-        justifyContent: 'center',
+        height: RULER_HEIGHT,
+        overflow: 'hidden',
+        // @ts-ignore — en web: arrastrar de lado mueve la regla; en vertical, la ventana.
+        touchAction: 'pan-y',
+        userSelect: 'none',
+        cursor: 'grab',
       }}
     >
-      <Ionicons name={direction > 0 ? 'add' : 'remove'} size={24} color={colors.primaryText} />
-    </TouchableOpacity>
-  )
-
-  return (
-    <View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-        {button(-1)}
-        <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-          <TextInput
-            value={value}
-            onChangeText={onChange}
-            placeholder="0"
-            placeholderTextColor={colors.textSecondary}
-            keyboardType={scale.step < 1 ? 'decimal-pad' : 'number-pad'}
-            maxLength={6}
-            selectTextOnFocus
-            accessibilityLabel={accessibilityLabel}
+      {bestX !== null && (
+        <View
+          style={{ position: 'absolute', left: bestX - 5, top: 0, width: 10, height: 34, borderRadius: 5, backgroundColor: colors.primary }}
+        />
+      )}
+      {ticks.map((tick) => (
+        <View key={tick.i} style={{ position: 'absolute', left: tick.x - 20, top: 6, width: 40, alignItems: 'center' }}>
+          <View
             style={{
-              color: colors.text,
-              fontSize: 40,
-              fontWeight: '800',
-              textAlign: 'right',
-              padding: 0,
-              width: Math.max(value.length, 1) * 25 + 4,
-              // @ts-ignore — outlineStyle soportado por RN Web
-              outlineStyle: 'none',
+              width: tick.long ? 3 : 2,
+              height: tick.long ? 24 : 14,
+              borderRadius: 1.5,
+              backgroundColor: colors.textSecondary,
+              opacity: tick.long ? 1 : 0.55,
             }}
           />
-          <Text style={{ color: colors.textSecondary, fontSize: 17, fontWeight: '700', marginLeft: 6 }}>{unit}</Text>
+          {tick.long && (
+            <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>{formatNumber(tick.value)}</Text>
+          )}
         </View>
-        {button(1)}
-      </View>
-
+      ))}
       <View
-        {...pan.panHandlers}
-        testID={`regla-${unit}`}
-        onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
-        // El número y los botones ya son accesibles; la regla es un atajo táctil.
-        importantForAccessibility="no-hide-descendants"
-        style={{
-          height: RULER_HEIGHT,
-          marginTop: 6,
-          borderRadius: 14,
-          backgroundColor: colors.background,
-          overflow: 'hidden',
-          // @ts-ignore — en web: arrastrar de lado mueve la regla; en vertical, la ventana.
-          touchAction: 'pan-y',
-          userSelect: 'none',
-          cursor: 'grab',
-        }}
-      >
-        {bestX !== null && (
-          <View
-            style={{ position: 'absolute', left: bestX - 5, top: 0, width: 10, height: 34, borderRadius: 5, backgroundColor: colors.primary }}
-          />
-        )}
-        {ticks.map((tick) => (
-          <View key={tick.i} style={{ position: 'absolute', left: tick.x - 20, top: 6, width: 40, alignItems: 'center' }}>
-            <View
-              style={{
-                width: tick.long ? 3 : 2,
-                height: tick.long ? 24 : 14,
-                borderRadius: 1.5,
-                backgroundColor: tick.long ? colors.text : colors.textSecondary,
-              }}
-            />
-            {tick.long && (
-              <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>{formatNumber(tick.value)}</Text>
-            )}
-          </View>
-        ))}
-        <View
-          style={{ position: 'absolute', left: width / 2 - 2, top: 0, width: 4, height: 32, borderRadius: 2, backgroundColor: colors.primaryText }}
-        />
-      </View>
+        style={{ position: 'absolute', left: width / 2 - 2, top: 0, width: 4, height: 32, borderRadius: 2, backgroundColor: colors.primaryText }}
+      />
     </View>
   )
 }

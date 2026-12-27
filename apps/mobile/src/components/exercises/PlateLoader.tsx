@@ -4,8 +4,7 @@ import { useTheme } from '@/theme/ThemeProvider'
 import { formatNumber } from '@/utils/format'
 import { addPlate, platesFor, type PlateSet } from '@/utils/plates'
 
-/** Colores de disco, del más pesado al más ligero. Todos se leen con texto blanco. */
-const PLATE_COLORS = ['#B83227', '#2C67A3', '#855600', '#2A6B4A', '#6654AD', '#56626A']
+/** Alto de cada disco, del más pesado al más ligero: se distinguen por tamaño. */
 const PLATE_HEIGHTS = [92, 80, 68, 56, 46, 38]
 const BAR_CENTER = 84
 
@@ -23,6 +22,7 @@ interface PlateLoaderProps {
 }
 
 function Plate({ value, index, width, onPress, label }: { value: number; index: number; width: number; onPress: () => void; label: string }) {
+  const { colors } = useTheme()
   const enter = useRef(new Animated.Value(0)).current
   useEffect(() => {
     Animated.spring(enter, { toValue: 1, friction: 5, tension: 90, useNativeDriver: true }).start()
@@ -39,7 +39,7 @@ function Plate({ value, index, width, onPress, label }: { value: number; index: 
           width,
           height: PLATE_HEIGHTS[index],
           borderRadius: Math.min(5, width / 2),
-          backgroundColor: PLATE_COLORS[index],
+          backgroundColor: colors.primaryText,
           marginHorizontal: 1,
         }}
       />
@@ -107,6 +107,7 @@ export function PlateLoader({ total, onChange, set, unitLabel }: PlateLoaderProp
             height: 8,
             borderRadius: 4,
             backgroundColor: colors.textSecondary,
+            opacity: 0.5,
           }}
         />
         {hasBar ? (
@@ -121,8 +122,8 @@ export function PlateLoader({ total, onChange, set, unitLabel }: PlateLoaderProp
         )}
       </View>
 
-      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 8 }}>
-        {set.plates.map((value, i) => (
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 }}>
+        {set.plates.map((value) => (
           <TouchableOpacity
             key={value}
             onPress={() => add(value)}
@@ -133,18 +134,15 @@ export function PlateLoader({ total, onChange, set, unitLabel }: PlateLoaderProp
               maxWidth: 58,
               aspectRatio: 1,
               borderRadius: 999,
-              backgroundColor: PLATE_COLORS[i],
+              backgroundColor: colors.background,
               alignItems: 'center',
               justifyContent: 'center',
             }}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '800' }}>{formatNumber(value, 2)}</Text>
+            <Text style={{ color: colors.text, fontSize: 16, fontWeight: '700' }}>{formatNumber(value, 2)}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      <Text style={{ color: colors.textSecondary, fontSize: 13, textAlign: 'center', marginTop: 8 }}>
-        {hasBar ? 'Va a los dos lados. ' : ''}Toca un disco puesto para quitarlo.
-      </Text>
     </View>
   )
 }
