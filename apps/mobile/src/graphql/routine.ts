@@ -198,6 +198,7 @@ export const MY_EXERCISES_FOR_ROUTINE_QUERY = gql`
       group {
         id
         name
+        isPersonal
       }
       myPerformance {
         id

@@ -4,7 +4,7 @@ import { useApolloClient, useMutation } from '@apollo/client'
 import { Ionicons } from '@expo/vector-icons'
 import BottomSheetModal from '@/components/ui/BottomSheetModal'
 import { useTheme } from '@/theme/ThemeProvider'
-import { IMPORT_ROUTINE_MUTATION, MY_EXERCISES_FOR_ROUTINE_QUERY, MY_ROUTINE_DAYS_QUERY } from '@/graphql'
+import { CREATE_EXERCISE_MUTATION, IMPORT_ROUTINE_MUTATION, MY_EXERCISES_FOR_ROUTINE_QUERY, MY_ROUTINE_DAYS_QUERY } from '@/graphql'
 import { DAY_LIST } from '@/utils/dayHelpers'
 import { buildRoutineFile, parseRoutineFile, ImportPlan, LibraryExercise } from '@/utils/routineFile'
 import { pickTextFile, saveTextFile } from '@/lib/textFile'
@@ -17,7 +17,8 @@ interface RoutineFileSheetProps {
 export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
   const { colors } = useTheme()
   const client = useApolloClient()
-  const [importRoutine, { loading: saving }] = useMutation(IMPORT_ROUTINE_MUTATION, { onError: () => {} })
+  const [importRoutine] = useMutation(IMPORT_ROUTINE_MUTATION, { onError: () => {} })
+  const [createExercise] = useMutation(CREATE_EXERCISE_MUTATION, { onError: () => {} })
   const [pasted, setPasted] = useState('')
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
@@ -63,9 +64,7 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
   const review = (text: string) =>
     run(async () => {
       const next = parseRoutineFile(text, await fetchLibrary())
-      if (next.days.length === 0) {
-        throw new Error(`Ningún ejercicio coincide con los de tus grupos: ${next.missing.join(', ')}`)
-      }
+      if (next.days.length === 0) throw new Error('El archivo no trae ejercicios.')
       setPlan(next)
     })
 
@@ -74,25 +73,39 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
     if (text !== null) await review(text)
   }
 
-  const onConfirm = async () => {
-    if (!plan) return
-    const { data, errors } = await importRoutine({
-      variables: { days: plan.days },
-      refetchQueries: ['MyRoutineDays', 'RoutineDay'],
+  const onConfirm = () =>
+    run(async () => {
+      if (!plan) return
+      // Primero se crean los que no tienes (sin grupo; la API les pone imagen).
+      // Si algo falla, al reintentar ya se reconocen y no se duplican.
+      const ids = new Map<string, string>()
+      for (const { key, name, unit } of plan.newExercises) {
+        const { data, errors } = await createExercise({ variables: { input: { name, unit } } })
+        if (!data?.createExercise) {
+          throw new Error(errors?.[0]?.message ?? `No se pudo crear "${name}". Intenta de nuevo.`)
+        }
+        ids.set(key, data.createExercise.id)
+      }
+      const days = plan.days.map((day) => ({
+        ...day,
+        exerciseIds: day.exerciseIds.map((id) => ids.get(id) ?? id),
+      }))
+      const { data, errors } = await importRoutine({
+        variables: { days },
+        refetchQueries: ['MyRoutineDays', 'RoutineDay', 'MyExercisesForRoutine'],
+      })
+      if (!data?.importRoutine) {
+        throw new Error(errors?.[0]?.message ?? 'No se pudo importar. Intenta de nuevo.')
+      }
+      setPlan(null)
+      setPasted('')
+      setMessage({ text: 'Rutina importada.' })
     })
-    if (!data?.importRoutine) {
-      setMessage({ text: errors?.[0]?.message ?? 'No se pudo importar. Intenta de nuevo.', error: true })
-      return
-    }
-    setPlan(null)
-    setPasted('')
-    setMessage({ text: 'Rutina importada.' })
-  }
 
   const button = (label: string, icon: keyof typeof Ionicons.glyphMap, onPress: () => void, primary = false) => (
     <TouchableOpacity
       onPress={onPress}
-      disabled={busy || saving}
+      disabled={busy}
       accessibilityRole="button"
       style={{
         flexDirection: 'row',
@@ -104,7 +117,7 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
         borderWidth: 1,
         borderColor: primary ? colors.primary : colors.border,
         backgroundColor: primary ? colors.primary : 'transparent',
-        opacity: busy || saving ? 0.6 : 1,
+        opacity: busy ? 0.6 : 1,
       }}
     >
       <Ionicons name={icon} size={20} color={primary ? colors.onColor : colors.text} />
@@ -131,12 +144,12 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
             <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
               Estos días se reemplazan. Los demás y tus marcas no cambian.
             </Text>
-            {plan.missing.length > 0 && (
-              <Text style={{ color: colors.errorText, fontSize: 13 }}>
-                No están en tus grupos y se omiten: {plan.missing.join(', ')}
+            {plan.newExercises.length > 0 && (
+              <Text style={{ color: colors.text, fontSize: 13 }}>
+                Se crean sin grupo, con marca en cero: {plan.newExercises.map((e) => e.name).join(', ')}
               </Text>
             )}
-            {button(saving ? 'Importando…' : 'Importar rutina', 'checkmark', onConfirm, true)}
+            {button(busy ? 'Importando…' : 'Importar rutina', 'checkmark', onConfirm, true)}
             {button('Cancelar', 'close', () => setPlan(null))}
           </>
         ) : (

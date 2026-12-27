@@ -35,6 +35,10 @@ export class Group {
   @Field(() => User)
   owner: User
 
+  /** Grupo oculto con los ejercicios sin grupo de un usuario. */
+  @Field({ nullable: true })
+  isPersonal?: boolean
+
   @Field()
   memberCount: number
 

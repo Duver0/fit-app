@@ -21,11 +21,20 @@ export interface ImportDay {
   exerciseIds: string[]
 }
 
+export interface NewExercise {
+  /** Ocupa su lugar en exerciseIds hasta que se crea. */
+  key: string
+  name: string
+  unit: string
+}
+
 export interface ImportPlan {
   days: ImportDay[]
-  /** Nombres del archivo que no existen en ningún grupo del usuario. */
-  missing: string[]
+  /** Ejercicios del archivo que el usuario no tiene: se crean sin grupo. */
+  newExercises: NewExercise[]
 }
+
+const UNITS = ['KG', 'REPS', 'MIN', 'SEC', 'M', 'REPS_AND_WEIGHT']
 
 /** Arma el texto del archivo: la rutina semanal y todos mis ejercicios. */
 export function buildRoutineFile(days: SavedDay[], library: LibraryExercise[]): string {
@@ -86,7 +95,7 @@ export function parseRoutineFile(text: string, library: LibraryExercise[]): Impo
   }
 
   const dayNames = DAY_LIST.map(normalize)
-  const missing = new Set<string>()
+  const created = new Map<string, NewExercise>()
   const seen = new Set<number>()
 
   const days: ImportDay[] = file.rutina.map((day: any) => {
@@ -106,15 +115,25 @@ export function parseRoutineFile(text: string, library: LibraryExercise[]): Impo
       const score = (e: LibraryExercise) =>
         (normalize(e.group?.name) === normalize(wanted.grupo) ? 2 : 0) + (e.unit === wanted.unidad ? 1 : 0)
       const [best] = matches.sort((a, b) => score(b) - score(a))
-      if (!best) missing.add(String(wanted?.nombre ?? '(sin nombre)'))
-      else if (!ids.includes(best.id)) ids.push(best.id)
+      let id = best?.id
+      if (!id) {
+        const exerciseName = typeof wanted?.nombre === 'string' ? wanted.nombre.trim().replace(/\s+/g, ' ') : ''
+        if (exerciseName.length < 2 || exerciseName.length > 100) {
+          throw new Error(`Hay un ejercicio sin un nombre válido el ${DAY_LIST[dayOfWeek]}.`)
+        }
+        id = `new:${normalize(exerciseName)}`
+        if (!created.has(id)) {
+          created.set(id, { key: id, name: exerciseName, unit: UNITS.includes(wanted.unidad) ? wanted.unidad : 'KG' })
+        }
+      }
+      if (!ids.includes(id)) ids.push(id)
     }
 
     const name = typeof day.nombre === 'string' ? day.nombre.trim().slice(0, 100) : ''
     return { dayOfWeek, name: name || null, exerciseIds: ids }
   })
 
-  // Un día que no quedó con nada reconocible se deja como está.
+  // Un día sin ejercicios se deja como está.
   const usable = days.filter((d) => d.exerciseIds.length > 0)
-  return { days: usable, missing: [...missing] }
+  return { days: usable, newExercises: [...created.values()] }
 }

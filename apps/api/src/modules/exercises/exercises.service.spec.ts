@@ -75,6 +75,10 @@ describe('ExercisesService', () => {
             groupMember: {
               findFirst: jest.fn(),
             },
+            group: {
+              findFirst: jest.fn(),
+              create: jest.fn(),
+            },
           },
         },
       ],
@@ -152,6 +156,37 @@ describe('ExercisesService', () => {
       await expect(
         service.create('user-3', { groupId: 'group-1', name: 'Bench Press' }),
       ).rejects.toThrow('You must be a group member to create exercises')
+    })
+  })
+
+  describe('create sin grupo', () => {
+    beforeEach(() => {
+      jest.spyOn(prisma.groupMember, 'findFirst').mockResolvedValue(mockOwnerMembership as any)
+      jest.spyOn(prisma.exercise, 'create').mockResolvedValue(mockExercise)
+    })
+
+    it('crea el grupo personal la primera vez', async () => {
+      jest.spyOn(prisma.group, 'findFirst').mockResolvedValue(null)
+      jest.spyOn(prisma.group, 'create').mockResolvedValue({ id: 'personal' } as any)
+
+      await service.create('user-1', { name: 'Remo' })
+
+      expect(prisma.group.create).toHaveBeenCalledWith(
+        expect.objectContaining({
+          data: expect.objectContaining({ ownerId: 'user-1', isPersonal: true }),
+        }),
+      )
+      expect(prisma.exercise.create).toHaveBeenCalledWith(
+        expect.objectContaining({ data: expect.objectContaining({ groupId: 'personal' }) }),
+      )
+    })
+
+    it('reutiliza el grupo personal que ya existe', async () => {
+      jest.spyOn(prisma.group, 'findFirst').mockResolvedValue({ id: 'personal' } as any)
+
+      await service.create('user-1', { name: 'Remo' })
+
+      expect(prisma.group.create).not.toHaveBeenCalled()
     })
   })
 
