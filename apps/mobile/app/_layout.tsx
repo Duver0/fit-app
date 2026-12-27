@@ -10,6 +10,7 @@ import { ME_QUERY } from '@/graphql'
 import { renewSessionIfNeeded } from '@/lib/session'
 import { useAuthStore } from '@/stores/authStore'
 import { ToastContainer } from '@/components/ui/Toast'
+import { RecordCelebration } from '@/components/ui/RecordCelebration'
 import { patchHistoryForBasePath } from '@/lib/historyPatch'
 import { registerServiceWorker } from '@/lib/registerSW'
 import PWAInstallButton from '@/components/PWAInstallButton'
@@ -81,6 +82,7 @@ export default function RootLayout() {
 
         {/* Toast container — muestra notificaciones flotantes de error/éxito */}
         <ToastContainer />
+        <RecordCelebration />
 
         {/* Update available banner */}
         {updateAvailable && (

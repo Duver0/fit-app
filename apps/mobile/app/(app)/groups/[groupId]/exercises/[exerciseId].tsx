@@ -477,8 +477,10 @@ export default function ExerciseDetailScreen() {
             }
             setShowUpsert(false)
             showSuccessToast('Marca actualizada')
+            return true
           } catch (e: any) {
             showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+            return false
           }
         }}
         unit={exercise?.unit || ''}

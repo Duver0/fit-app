@@ -531,10 +531,12 @@ export default function RoutineDayScreen() {
                       : { exerciseId, value: data.value },
                 },
               })
-              if (!result.data?.upsertPerformance) return
+              if (!result.data?.upsertPerformance) return false
               setShowEditMark(null)
+              return true
             } catch (e: any) {
               showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+              return false
             } finally {
               setSavingMark(false)
             }
