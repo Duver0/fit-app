@@ -66,11 +66,15 @@ describe('ExercisesService', () => {
           useValue: {
             $transaction: jest.fn().mockImplementation((cb: any) => cb(mockTx)),
             exercise: {
-              findMany: jest.fn(),
+              findMany: jest.fn().mockResolvedValue([]),
               findUnique: jest.fn(),
               create: jest.fn(),
               delete: jest.fn(),
               count: jest.fn(),
+            },
+            performanceRecord: {
+              findFirst: jest.fn(),
+              create: jest.fn(),
             },
             groupMember: {
               findFirst: jest.fn(),
@@ -86,6 +90,25 @@ describe('ExercisesService', () => {
 
     service = module.get<ExercisesService>(ExercisesService)
     prisma = module.get<PrismaService>(PrismaService)
+  })
+
+  describe('create con marca en otro grupo', () => {
+    it('copia la marca al ejercicio nuevo', async () => {
+      jest.spyOn(prisma.groupMember, 'findFirst').mockResolvedValue(mockOwnerMembership as any)
+      jest.spyOn(prisma.exercise, 'create').mockResolvedValue(mockExercise)
+      jest
+        .spyOn(prisma.exercise, 'findMany')
+        .mockResolvedValue([{ id: 'other', name: 'bench press', groupId: 'g2' }] as any)
+      jest
+        .spyOn(prisma.performanceRecord, 'findFirst')
+        .mockResolvedValue({ value: 80, reps: null, weight: null } as any)
+
+      await service.create('user-1', { groupId: 'group-1', name: 'Bench Press' })
+
+      expect(prisma.performanceRecord.create).toHaveBeenCalledWith({
+        data: expect.objectContaining({ exerciseId: 'exercise-1', groupId: 'group-1', value: 80 }),
+      })
+    })
   })
 
   describe('create', () => {

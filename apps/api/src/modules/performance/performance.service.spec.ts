@@ -53,6 +53,7 @@ describe('PerformanceService', () => {
           useValue: {
             exercise: {
               findUnique: jest.fn(),
+              findMany: jest.fn().mockResolvedValue([]),
             },
             groupMember: {
               findFirst: jest.fn(),
@@ -61,6 +62,7 @@ describe('PerformanceService', () => {
               findUnique: jest.fn(),
               create: jest.fn(),
               update: jest.fn(),
+              upsert: jest.fn(),
             },
           },
         },
@@ -71,6 +73,44 @@ describe('PerformanceService', () => {
     service = module.get<PerformanceService>(PerformanceService)
     prisma = module.get<PrismaService>(PrismaService)
     events = module.get<EventEmitter2>(EventEmitter2)
+  })
+
+  describe('marca compartida entre grupos', () => {
+    const other = (id: string, name: string) => ({ id, name, groupId: `group-${id}` })
+
+    beforeEach(() => {
+      jest.spyOn(prisma.exercise, 'findUnique').mockResolvedValue(mockExercise)
+      jest.spyOn(prisma.groupMember, 'findFirst').mockResolvedValue(mockMembership)
+      jest.spyOn(prisma.performanceRecord, 'create').mockResolvedValue(mockRecord)
+      jest
+        .spyOn(prisma.exercise, 'findMany')
+        .mockResolvedValue([other('b', ' bench  PRESS'), other('c', 'Sentadilla')] as any)
+    })
+
+    it('la copia al mismo ejercicio de otros grupos y no a los demás', async () => {
+      jest.spyOn(prisma.performanceRecord, 'findUnique').mockResolvedValue(null)
+
+      await service.upsert('user-2', { exerciseId: 'exercise-1', value: 90 })
+
+      expect(prisma.performanceRecord.upsert).toHaveBeenCalledTimes(1)
+      expect(prisma.performanceRecord.upsert).toHaveBeenCalledWith(
+        expect.objectContaining({
+          create: { exerciseId: 'b', userId: 'user-2', groupId: 'group-b', value: 90 },
+        }),
+      )
+      expect(events.emit).toHaveBeenCalledTimes(2)
+    })
+
+    it('no toca una marca que está en disputa', async () => {
+      jest
+        .spyOn(prisma.performanceRecord, 'findUnique')
+        .mockResolvedValueOnce(null)
+        .mockResolvedValue({ ...mockRecord, disputes: [{ id: 'd' }] } as any)
+
+      await service.upsert('user-2', { exerciseId: 'exercise-1', value: 90 })
+
+      expect(prisma.performanceRecord.upsert).not.toHaveBeenCalled()
+    })
   })
 
   describe('upsert', () => {

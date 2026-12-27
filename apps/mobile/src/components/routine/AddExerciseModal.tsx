@@ -3,6 +3,7 @@ import { View, Text, TextInput, TouchableOpacity, Modal, FlatList, ScrollView, A
 import { Ionicons } from '@expo/vector-icons'
 import { useMutation, useQuery } from '@apollo/client'
 import ConfirmModal from '@/components/ui/ConfirmModal'
+import { exerciseKey, mergeSameExercises } from '@/utils/sameExercise'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { UNITS, UNIT_LABELS } from '@/constants/units'
 import {
@@ -84,11 +85,11 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
   const allAvailableExercises = availableData?.myExercisesForRoutine || []
 
   // Filter out exercises already in this day + apply search filter
-  const existingIds = new Set(dayExercises.map((e: any) => e.exercise.id))
+  const inDay = new Set(dayExercises.map((e: any) => exerciseKey(e.exercise)))
   const query = searchQuery.toLowerCase().trim()
-  const availableExercises = allAvailableExercises.filter(
+  const availableExercises = mergeSameExercises(allAvailableExercises).filter(
     (ex: any) =>
-      !existingIds.has(ex.id) &&
+      !inDay.has(exerciseKey(ex)) &&
       (!query || ex.name.toLowerCase().includes(query)),
   )
 
@@ -288,9 +289,9 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                         <Text style={{ color: colors.text, fontWeight: '500', fontSize: 15 }}>
                           {item.name}
                         </Text>
-                        {item.group && (
+                        {item.groupNames.length > 0 && (
                           <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
-                            {item.group.name}
+                            {item.groupNames.join(' · ')}
                           </Text>
                         )}
                         {!item.myPerformance && (

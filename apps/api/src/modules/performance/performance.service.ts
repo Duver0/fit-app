@@ -2,6 +2,7 @@ import { Injectable, ForbiddenException, NotFoundException, BadRequestException 
 import { PrismaService } from '../../prisma/prisma.service'
 import { ExerciseUnit } from '@prisma/client'
 import { EventEmitter2 } from '@nestjs/event-emitter'
+import { findSameExercises } from '../../common/same-exercise'
 import { PerformanceUpdatedEvent } from '../notifications/observers/events/performance-updated.event'
 
 @Injectable()
@@ -86,7 +87,50 @@ export class PerformanceService {
       ),
     )
 
+    await this.copyToSameExercises(userId, exercise, scalarFields)
+
     return record
+  }
+
+  /** Una marca se registra una vez y vale en todos los grupos donde esté el ejercicio. */
+  private async copyToSameExercises(
+    userId: string,
+    exercise: { id: string; name: string; unit: ExerciseUnit },
+    fields: { value: number; reps?: number | null; weight?: number | null },
+  ) {
+    for (const same of await findSameExercises(this.prisma, userId, exercise)) {
+      const key = { exerciseId: same.id, userId, groupId: same.groupId }
+      const current = await this.prisma.performanceRecord.findUnique({
+        where: { exerciseId_userId_groupId: key },
+        include: { disputes: { where: { status: 'OPEN' }, select: { id: true } } },
+      })
+      // No se toca una marca en disputa, ni se revive una anulada con el mismo valor.
+      if (current?.disputes.length) continue
+      if (current?.deletedAt && current.value === fields.value) continue
+      const unchanged =
+        current &&
+        !current.deletedAt &&
+        current.value === fields.value &&
+        (fields.reps === undefined || (current.reps === fields.reps && current.weight === fields.weight))
+      if (unchanged) continue
+
+      await this.prisma.performanceRecord.upsert({
+        where: { exerciseId_userId_groupId: key },
+        update: { ...fields, deletedAt: null, deletedByDisputeId: null, disputeResult: null },
+        create: { ...key, ...fields },
+      })
+      this.eventEmitter.emit(
+        'performance.updated',
+        new PerformanceUpdatedEvent(
+          userId,
+          same.id,
+          same.groupId,
+          fields.value,
+          fields.reps ?? undefined,
+          fields.weight ?? undefined,
+        ),
+      )
+    }
   }
 
   async findByUserAndExercise(userId: string, exerciseId: string) {
