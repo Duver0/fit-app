@@ -31,6 +31,8 @@ const handsOnHead = (torso: number): Limb => {
 }
 
 const HIGH: Pose = { hip: [160, 131], torso: 20, head: 12, ...both(a(-88), a(200)) }
+/** Rodilla al pecho desde plancha alta: con puntos fijos, el pie se desliza sin hundirse. */
+const KNEE_FORWARD = j([199, 147], [159, 158])
 const LOW: Pose = {
   hip: [158, 146],
   torso: 9,
@@ -39,7 +41,7 @@ const LOW: Pose = {
 }
 /** Entre la plancha alta y la baja. */
 const HALFWAY: Pose = { ...HIGH, hip: [159, 137], torso: 14, ...both(a(-88), a(195)) }
-const FOURS: Pose = { hip: [148, 122], torso: 10, head: 5, ...both(a(-89), a(-90, 183)) }
+const FOURS: Pose = { hip: [148, 122], torso: 10, head: 5, ...both(a(-89), a(-90, 172)) }
 const PRONE: Pose = { hip: [148, 157], torso: 4, head: 8, ...both(a(6), a(180)) }
 
 /** Plancha lateral de frente: apoya el lado izquierdo, cabeza a la derecha. */
@@ -241,14 +243,14 @@ export const ILLUSTRATIONS: Record<string, Illustration> = {
   'escaladores-cruzados': {
     speed: 450,
     frames: [
-      { ...HIGH, leg1: a(-22, 196), hold: 150 },
-      { ...HIGH, leg2: a(-22, 196), hold: 150 },
+      { ...HIGH, leg1: KNEE_FORWARD, hold: 150 },
+      { ...HIGH, leg2: KNEE_FORWARD, hold: 150 },
     ],
   },
   oso: {
     frames: [
       { ...FOURS, hold: 700 },
-      { ...FOURS, hip: [148, 114], torso: 1, ...both(a(-89), a(-82, 196)), hold: 2200 },
+      { ...FOURS, hip: [148, 114], torso: 1, ...both(a(-89), a(-82, 184)), hold: 2200 },
     ],
   },
   'perro-pajaro': {
