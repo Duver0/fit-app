@@ -120,6 +120,17 @@ export class GroupsService {
                 recordedAt: valid?.recordedAt,
               },
             })
+            const ladder = await tx.ladderMark.findUnique({
+              where: { exerciseId_userId: { exerciseId: exercise.id, userId } },
+            })
+            if (ladder) {
+              const { topStep, weight, value, recordedAt } = ladder
+              await tx.ladderMark.upsert({
+                where: { exerciseId_userId: { exerciseId: own.id, userId } },
+                update: {},
+                create: { exerciseId: own.id, userId, topStep, weight, value, recordedAt },
+              })
+            }
             const repeated = await tx.routineExercise.findUnique({
               where: { dayId_exerciseId: { dayId, exerciseId: own.id } },
             })

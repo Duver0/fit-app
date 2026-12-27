@@ -12,6 +12,9 @@ interface MarkInputState {
   /** Barra elegida en cada ejercicio (posición en BARS), por nombre. */
   bars: Record<string, number>
   setBar: (exerciseName: string, index: number) => void
+  /** Ejercicios que la persona hace en escalera, por nombre. */
+  ladderModes: Record<string, boolean>
+  setLadderMode: (exerciseName: string, ladder: boolean) => void
 }
 
 /** Preferencias al registrar marcas, para no volver a elegirlas cada vez. */
@@ -23,6 +26,9 @@ export const useMarkInputStore = create<MarkInputState>()(
       setUnit: (exerciseName, unit) => set((s) => ({ unit, units: { ...s.units, [exerciseName]: unit } })),
       bars: {},
       setBar: (exerciseName, index) => set((s) => ({ bars: { ...s.bars, [exerciseName]: index } })),
+      ladderModes: {},
+      setLadderMode: (exerciseName, ladder) =>
+        set((s) => ({ ladderModes: { ...s.ladderModes, [exerciseName]: ladder } })),
     }),
     { name: 'mark-input-storage', storage: createJSONStorage(() => AsyncStorage) },
   ),
