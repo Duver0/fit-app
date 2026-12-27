@@ -1,6 +1,8 @@
 import { Text, TouchableOpacity, View } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { ExerciseIllustration } from '@/components/timer/illustration/ExerciseIllustration'
+import { ILLUSTRATIONS } from '@/components/timer/illustration/poses'
 import { corePhotos, FOCUS_LABELS } from '@/constants/coreExercises'
 import { useTheme } from '@/theme/ThemeProvider'
 import type { PlanItem } from '@/utils/corePlan'
@@ -50,7 +52,23 @@ export function PlanPreview({ plan, onShuffle, onSwap }: PlanPreviewProps) {
               marginBottom: 8,
             }}
           >
-            <ExerciseThumb exercise={{ name: exercise.name, imageUrl: corePhotos(exercise)?.[1] }} />
+            {exercise.photo ? (
+              <ExerciseThumb exercise={{ name: exercise.name, imageUrl: corePhotos(exercise)?.[1] }} />
+            ) : (
+              <View
+                style={{
+                  width: 48,
+                  height: 48,
+                  borderRadius: 12,
+                  backgroundColor: colors.background,
+                  justifyContent: 'center',
+                  marginRight: 12,
+                  overflow: 'hidden',
+                }}
+              >
+                <ExerciseIllustration illustration={ILLUSTRATIONS[exercise.id]} width={48} animated={false} />
+              </View>
+            )}
             <View style={{ flex: 1 }}>
               <Text style={{ color: colors.text, fontSize: 15, fontWeight: '600' }}>{exercise.name}</Text>
               <Text style={{ color: colors.textSecondary, fontSize: 13, marginTop: 2 }}>

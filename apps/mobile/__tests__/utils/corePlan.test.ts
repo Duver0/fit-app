@@ -3,6 +3,8 @@ import { describe, it, expect, vi } from 'vitest'
 vi.mock('expo-av', () => ({ Audio: {} }))
 vi.mock('@/lib/sound', () => ({ BEEP_SOURCE: 0, LONG_BEEP_SOURCE: 0 }))
 
+import { drawPose, poseAt } from '@/components/timer/illustration/figure'
+import { ILLUSTRATIONS } from '@/components/timer/illustration/poses'
 import { CORE_EXERCISES } from '@/constants/coreExercises'
 import { buildSegments, type RestMode } from '@/hooks/useCoreTimer'
 import { buildPlan, swapExercise, workSlots, type PlanItem, type WorkSlot } from '@/utils/corePlan'
@@ -39,6 +41,33 @@ describe('base de ejercicios', () => {
     expect(CORE_EXERCISES.length).toBeGreaterThanOrEqual(70)
     expect(new Set(CORE_EXERCISES.map((e) => e.id)).size).toBe(CORE_EXERCISES.length)
     expect(new Set(CORE_EXERCISES.map((e) => e.name)).size).toBe(CORE_EXERCISES.length)
+  })
+})
+
+describe('imágenes', () => {
+  it('todos los ejercicios tienen foto o dibujo, y no sobra ninguno', () => {
+    const withoutPhoto = CORE_EXERCISES.filter((e) => !e.photo).map((e) => e.id)
+    expect(Object.keys(ILLUSTRATIONS).sort()).toEqual(withoutPhoto.sort())
+  })
+
+  it('los de un lado indican qué lado muestra la imagen', () => {
+    CORE_EXERCISES.filter((e) => e.sided).forEach((e) =>
+      expect(e.photo ? e.photoSide : ILLUSTRATIONS[e.id].side, e.id).toBeTruthy(),
+    )
+  })
+
+  it('el dibujo nunca se rompe ni se sale durante la animación', () => {
+    Object.entries(ILLUSTRATIONS).forEach(([id, illustration]) => {
+      for (let ms = 0; ms < 9000; ms += 60) {
+        const { bones, head } = drawPose(poseAt(illustration, ms), illustration.width)
+        ;[head, ...bones.flatMap((b) => [b.from, b.to])].forEach(([x, y]) => {
+          expect(x, id).toBeGreaterThan(24)
+          expect(x, id).toBeLessThan(288)
+          expect(y, id).toBeGreaterThan(18)
+          expect(y, id).toBeLessThan(illustration.view === 'arriba' ? 194 : 172)
+        })
+      }
+    })
   })
 })
 
