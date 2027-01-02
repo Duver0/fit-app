@@ -30,6 +30,9 @@ export class Exercise {
   @Field({ nullable: true })
   imageUrl?: string
 
+  @Field(() => String, { nullable: true, description: 'PULLEY, DUMBBELL o DUMBBELLS' })
+  equipment?: string
+
   // --- Datos enriquecidos desde wger.de ---
 
   @Field(() => Int, { nullable: true, description: 'ID del ejercicio en wger.de' })

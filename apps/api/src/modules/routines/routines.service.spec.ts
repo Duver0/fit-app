@@ -30,6 +30,7 @@ describe('RoutinesService', () => {
     id: 'exercise-1',
     groupId: 'group-1',
     categoryId: null,
+    equipment: null,
     name: 'Bench Press',
     unit: ExerciseUnit.KG,
     imageUrl: null,

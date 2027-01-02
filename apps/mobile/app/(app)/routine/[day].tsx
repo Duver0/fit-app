@@ -147,7 +147,7 @@ export default function RoutineDayScreen() {
   const [dayNameInput, setDayNameInput] = useState('')
   const [savingName, setSavingName] = useState(false)
   const [showRemoveConfirm, setShowRemoveConfirm] = useState<string | null>(null)
-  const [showEditMark, setShowEditMark] = useState<{ exerciseId: string; exerciseName: string; unit: string; currentPerf: any } | null>(null)
+  const [showEditMark, setShowEditMark] = useState<{ exerciseId: string; exerciseName: string; unit: string; currentPerf: any; equipment?: string | null } | null>(null)
   const [showKebabMenu, setShowKebabMenu] = useState(false)
   const [showMoveDayPicker, setShowMoveDayPicker] = useState(false)
   const [showDeleteDayConfirm, setShowDeleteDayConfirm] = useState(false)
@@ -297,6 +297,7 @@ export default function RoutineDayScreen() {
     const perf = item.myPerformance
     setShowEditMark({
       exerciseId: item.exercise.id,
+      equipment: item.exercise.equipment,
       exerciseName: item.exercise.name,
       unit: item.exercise.unit,
       currentPerf: perf,
@@ -516,6 +517,7 @@ export default function RoutineDayScreen() {
       {showEditMark && (
         <UpsertMarkModal
           visible
+          equipment={showEditMark.equipment}
           onClose={() => setShowEditMark(null)}
           onSave={async (data) => {
             setSavingMark(true)

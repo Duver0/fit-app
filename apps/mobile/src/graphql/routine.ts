@@ -14,6 +14,7 @@ export const MY_ROUTINE_DAYS_QUERY = gql`
           name
           unit
           imageUrl
+          equipment
           groupId
         }
         myPerformance {
@@ -41,6 +42,7 @@ export const ROUTINE_DAY_QUERY = gql`
           name
           unit
           imageUrl
+          equipment
           groupId
         }
         group {
@@ -72,6 +74,7 @@ export const ADD_EXERCISE_TO_DAY_MUTATION = gql`
           name
           unit
           imageUrl
+          equipment
           groupId
         }
         group {
@@ -154,6 +157,7 @@ export const SWAP_ROUTINE_DAYS_MUTATION = gql`
           name
           unit
           imageUrl
+          equipment
           groupId
         }
         group {
@@ -194,6 +198,7 @@ export const MY_EXERCISES_FOR_ROUTINE_QUERY = gql`
       name
       unit
       imageUrl
+      equipment
       groupId
       group {
         id

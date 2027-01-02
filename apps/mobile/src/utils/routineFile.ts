@@ -1,3 +1,4 @@
+import { EQUIPMENT_LABELS } from '@/constants/equipment'
 import { DAY_LIST } from './dayHelpers'
 
 /** Ejercicio disponible para el usuario (de myExercisesForRoutine). */
@@ -6,6 +7,7 @@ export interface LibraryExercise {
   name: string
   unit: string
   group?: { name: string } | null
+  equipment?: string | null
   myPerformance?: { value: number; reps?: number | null; weight?: number | null } | null
 }
 
@@ -26,9 +28,19 @@ export interface NewExercise {
   key: string
   name: string
   unit: string
+  equipment?: string
+}
+
+/** Marca que trae el archivo para un ejercicio. */
+export interface FileMark {
+  value: number
+  reps?: number
+  weight?: number
 }
 
 export interface ImportPlan {
+  /** Por id (o key de uno nuevo). Solo se usan si no se conservan las propias. */
+  marks: Record<string, FileMark>
   days: ImportDay[]
   /** Ejercicios del archivo que el usuario no tiene: se crean sin grupo. */
   newExercises: NewExercise[]
@@ -43,6 +55,7 @@ export function buildRoutineFile(days: SavedDay[], library: LibraryExercise[]): 
     nombre: e.name,
     unidad: e.unit,
     grupo: e.group?.name,
+    equipo: e.equipment || undefined,
   })
 
   const rutina = [...days]
@@ -59,7 +72,7 @@ export function buildRoutineFile(days: SavedDay[], library: LibraryExercise[]): 
         }),
     }))
 
-  // Las marcas van solo como consulta: al importar se ignoran.
+  // Al importar, las marcas solo se usan si se pide no conservar las propias.
   const misEjercicios = library.map((e) => {
     const mark = e.myPerformance
     return {
@@ -123,7 +136,12 @@ export function parseRoutineFile(text: string, library: LibraryExercise[]): Impo
         }
         id = `new:${normalize(exerciseName)}`
         if (!created.has(id)) {
-          created.set(id, { key: id, name: exerciseName, unit: UNITS.includes(wanted.unidad) ? wanted.unidad : 'KG' })
+          created.set(id, {
+            key: id,
+            name: exerciseName,
+            unit: UNITS.includes(wanted.unidad) ? wanted.unidad : 'KG',
+            ...(EQUIPMENT_LABELS[wanted.equipo] ? { equipment: wanted.equipo as string } : {}),
+          })
         }
       }
       if (!ids.includes(id)) ids.push(id)
@@ -135,5 +153,27 @@ export function parseRoutineFile(text: string, library: LibraryExercise[]): Impo
 
   // Un día sin ejercicios se deja como está.
   const usable = days.filter((d) => d.exerciseIds.length > 0)
-  return { days: usable, newExercises: [...created.values()] }
+  const newExercises = [...created.values()]
+  const saved: any[] = Array.isArray(file.misEjercicios) ? file.misEjercicios : []
+  const marks: Record<string, FileMark> = {}
+  for (const id of new Set(usable.flatMap((d) => d.exerciseIds))) {
+    const own = library.find((e) => e.id === id)
+    const target = own ?? created.get(id)!
+    const group = normalize(own?.group?.name)
+    const same = saved.filter((s) => normalize(s?.nombre) === normalize(target.name) && s.unidad === target.unit)
+    const mark = fileMark((same.find((s) => normalize(s.grupo) === group) ?? same[0])?.marca, target.unit)
+    if (mark) marks[id] = mark
+  }
+
+  return { days: usable, newExercises, marks }
+}
+
+/** La marca del archivo, o null si no alcanza para guardarla. */
+function fileMark(raw: any, unit: string): FileMark | null {
+  const positive = (n: unknown): n is number => typeof n === 'number' && Number.isFinite(n) && n > 0
+  if (unit === 'REPS_AND_WEIGHT') {
+    if (!Number.isInteger(raw?.reps) || !positive(raw.reps) || !positive(raw.pesoKg)) return null
+    return { value: raw.reps * raw.pesoKg, reps: raw.reps, weight: raw.pesoKg }
+  }
+  return positive(raw?.valor) ? { value: raw.valor } : null
 }

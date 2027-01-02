@@ -153,6 +153,8 @@ model Exercise {
   wgerEquipment    String?             @map("wger_equipment")
   wgerInstructions String?             @map("wger_instructions")
   categoryId       String?             @map("category_id") @db.Uuid
+  /// Con qué se hace (polea o mancuernas). Solo informativo: no suma peso.
+  equipment        String?
   category         ExerciseCategory?   @relation(fields: [categoryId], references: [id])
   creator          User                @relation(fields: [createdBy], references: [id])
   group            Group               @relation(fields: [groupId], references: [id], onDelete: Cascade)

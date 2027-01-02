@@ -3,8 +3,9 @@ import { View, Text, TextInput, TouchableOpacity, Platform, Share } from 'react-
 import { useApolloClient, useMutation } from '@apollo/client'
 import { Ionicons } from '@expo/vector-icons'
 import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import { SettingToggle } from '@/components/ui/SettingToggle'
 import { useTheme } from '@/theme/ThemeProvider'
-import { CREATE_EXERCISE_MUTATION, IMPORT_ROUTINE_MUTATION, MY_EXERCISES_FOR_ROUTINE_QUERY, MY_ROUTINE_DAYS_QUERY } from '@/graphql'
+import { CREATE_EXERCISE_MUTATION, IMPORT_ROUTINE_MUTATION, UPSERT_PERFORMANCE_MUTATION, MY_EXERCISES_FOR_ROUTINE_QUERY, MY_ROUTINE_DAYS_QUERY } from '@/graphql'
 import { DAY_LIST } from '@/utils/dayHelpers'
 import { buildRoutineFile, parseRoutineFile, ImportPlan, LibraryExercise } from '@/utils/routineFile'
 import { pickTextFile, saveTextFile } from '@/lib/textFile'
@@ -19,6 +20,8 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
   const client = useApolloClient()
   const [importRoutine] = useMutation(IMPORT_ROUTINE_MUTATION, { onError: () => {} })
   const [createExercise] = useMutation(CREATE_EXERCISE_MUTATION, { onError: () => {} })
+  const [upsertPerformance] = useMutation(UPSERT_PERFORMANCE_MUTATION, { onError: () => {} })
+  const [keepMarks, setKeepMarks] = useState(true)
   const [pasted, setPasted] = useState('')
   const [plan, setPlan] = useState<ImportPlan | null>(null)
   const [message, setMessage] = useState<{ text: string; error?: boolean } | null>(null)
@@ -65,6 +68,7 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
     run(async () => {
       const next = parseRoutineFile(text, await fetchLibrary())
       if (next.days.length === 0) throw new Error('El archivo no trae ejercicios.')
+      setKeepMarks(true)
       setPlan(next)
     })
 
@@ -79,8 +83,9 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
       // Primero se crean los que no tienes (sin grupo; la API les pone imagen).
       // Si algo falla, al reintentar ya se reconocen y no se duplican.
       const ids = new Map<string, string>()
-      for (const { key, name, unit } of plan.newExercises) {
-        const { data, errors } = await createExercise({ variables: { input: { name, unit } } })
+      for (const { key, ...input } of plan.newExercises) {
+        const { name } = input
+        const { data, errors } = await createExercise({ variables: { input } })
         if (!data?.createExercise) {
           throw new Error(errors?.[0]?.message ?? `No se pudo crear "${name}". Intenta de nuevo.`)
         }
@@ -96,6 +101,17 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
       })
       if (!data?.importRoutine) {
         throw new Error(errors?.[0]?.message ?? 'No se pudo importar. Intenta de nuevo.')
+      }
+      if (!keepMarks) {
+        for (const [key, mark] of Object.entries(plan.marks)) {
+          const saved = await upsertPerformance({
+            variables: { input: { exerciseId: ids.get(key) ?? key, ...mark } },
+            refetchQueries: ['MyRoutineDays', 'RoutineDay', 'MyExercisesForRoutine'],
+          })
+          if (!saved.data?.upsertPerformance) {
+            throw new Error('La rutina se importó, pero faltaron pesos. Toca «Importar rutina» otra vez.')
+          }
+        }
       }
       setPlan(null)
       setPasted('')
@@ -142,11 +158,23 @@ export function RoutineFileSheet({ visible, onClose }: RoutineFileSheetProps) {
               </Text>
             ))}
             <Text style={{ color: colors.textSecondary, fontSize: 13 }}>
-              Estos días se reemplazan. Los demás y tus marcas no cambian.
+              Estos días se reemplazan. Los demás no cambian.
             </Text>
+            {Object.keys(plan.marks).length > 0 && (
+              <SettingToggle
+                label="Conservar mis pesos"
+                hint={
+                  keepMarks
+                    ? 'Tus marcas no cambian y lo nuevo queda en cero.'
+                    : `Se usan las marcas del archivo (${Object.keys(plan.marks).length}), también en los rankings de tus grupos.`
+                }
+                value={keepMarks}
+                onToggle={() => setKeepMarks((v) => !v)}
+              />
+            )}
             {plan.newExercises.length > 0 && (
               <Text style={{ color: colors.text, fontSize: 13 }}>
-                Se crean sin grupo, con marca en cero: {plan.newExercises.map((e) => e.name).join(', ')}
+                Se crean sin grupo: {plan.newExercises.map((e) => e.name).join(', ')}
               </Text>
             )}
             {button(busy ? 'Importando…' : 'Importar rutina', 'checkmark', onConfirm, true)}

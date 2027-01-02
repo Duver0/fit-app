@@ -492,6 +492,7 @@ export default function ExerciseDetailScreen() {
       {/* --- Upsert Modal --- */}
       <UpsertMarkModal
         visible={showUpsert}
+        equipment={exercise?.equipment}
         onClose={() => setShowUpsert(false)}
         onSave={async (data) => {
           try {

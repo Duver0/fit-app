@@ -400,6 +400,7 @@ export class RoutinesService {
           name: ex.name,
           unit: ex.unit,
           imageUrl: ex.imageUrl,
+          equipment: ex.equipment,
           groupId: ex.groupId,
           group: ex.group,
           myPerformance: perf

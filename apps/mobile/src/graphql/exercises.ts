@@ -6,6 +6,7 @@ export const EXERCISES_QUERY = gql`
       id
       name
       unit
+      equipment
       imageUrl
       categoryId
       category {
@@ -31,6 +32,7 @@ export const CREATE_EXERCISE_MUTATION = gql`
       id
       name
       unit
+      equipment
       imageUrl
       categoryId
       category {
@@ -48,6 +50,7 @@ export const UPDATE_EXERCISE_MUTATION = gql`
       name
       imageUrl
       unit
+      equipment
       categoryId
       category {
         id
@@ -132,5 +135,14 @@ export const CREATE_EXERCISE_CATEGORY_MUTATION = gql`
 export const DELETE_EXERCISE_CATEGORY_MUTATION = gql`
   mutation DeleteExerciseCategory($id: String!) {
     deleteExerciseCategory(id: $id)
+  }
+`
+
+export const SET_EXERCISE_EQUIPMENT_MUTATION = gql`
+  mutation SetExerciseEquipment($id: String!, $equipment: String) {
+    setExerciseEquipment(id: $id, equipment: $equipment) {
+      id
+      equipment
+    }
   }
 `

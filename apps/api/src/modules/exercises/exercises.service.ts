@@ -1,8 +1,9 @@
-import { Injectable, ForbiddenException, NotFoundException, Logger } from '@nestjs/common'
+import { Injectable, ForbiddenException, NotFoundException, BadRequestException, Logger } from '@nestjs/common'
 import { PrismaService } from '../../prisma/prisma.service'
 import { ExerciseUnit } from '@prisma/client'
 import { findSameExercises } from '../../common/same-exercise'
 import { ExerciseImageService } from './exercise-image.service'
+import { EQUIPMENT } from '../../common/equipment'
 import { personalGroupId } from '../../common/personal-group'
 
 @Injectable()
@@ -29,7 +30,7 @@ export class ExercisesService {
     return exercise
   }
 
-  async create(userId: string, data: { groupId?: string; name: string; unit?: string; categoryId?: string; imageUrl?: string }) {
+  async create(userId: string, data: { groupId?: string; name: string; unit?: string; categoryId?: string; imageUrl?: string; equipment?: string }) {
     const groupId = data.groupId || (await personalGroupId(this.prisma, userId))
     const membership = await this.prisma.groupMember.findFirst({
       where: { groupId, userId },
@@ -53,6 +54,7 @@ export class ExercisesService {
         unit: (data.unit as ExerciseUnit) || ExerciseUnit.KG,
         ...(data.categoryId ? { categoryId: data.categoryId } : {}),
         ...(imageUrl ? { imageUrl } : {}),
+        ...(data.equipment ? { equipment: data.equipment } : {}),
       },
       include: { creator: true, category: true },
     })
@@ -123,6 +125,26 @@ export class ExercisesService {
     })
 
     return updated
+  }
+
+  /** Cualquier integrante lo puede cambiar; vale para el mismo ejercicio en sus otros grupos. */
+  async setEquipment(id: string, userId: string, equipment: string | null) {
+    if (equipment && !EQUIPMENT.includes(equipment)) throw new BadRequestException('Equipo no válido')
+    const exercise = await this.prisma.exercise.findUnique({ where: { id } })
+    if (!exercise) throw new NotFoundException('Ejercicio no encontrado')
+
+    const membership = await this.prisma.groupMember.findFirst({
+      where: { groupId: exercise.groupId, userId },
+    })
+    if (!membership) throw new ForbiddenException('Debes ser miembro del grupo para cambiar el equipo')
+
+    const same = await findSameExercises(this.prisma, userId, exercise)
+    await this.prisma.exercise.updateMany({
+      where: { id: { in: [id, ...same.map((e) => e.id)] } },
+      data: { equipment },
+    })
+
+    return this.findById(id)
   }
 
   async changeCategory(id: string, userId: string, categoryId: string | null) {
