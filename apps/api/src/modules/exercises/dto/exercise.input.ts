@@ -1,6 +1,7 @@
 import { InputType, Field, Int } from '@nestjs/graphql'
-import { IsUUID, IsString, MinLength, MaxLength, IsOptional, IsEnum, IsUrl, IsInt, IsArray } from 'class-validator'
+import { IsIn, IsUUID, IsString, MinLength, MaxLength, IsOptional, IsEnum, IsUrl, IsInt, IsArray } from 'class-validator'
 import { ExerciseUnit } from '@prisma/client'
+import { EQUIPMENT } from '../../../common/equipment'
 
 @InputType()
 export class UpdateExerciseImageInput {
@@ -100,4 +101,9 @@ export class CreateExerciseInput {
   @IsOptional()
   @IsUrl({}, { message: 'Debe ser una URL válida' })
   imageUrl?: string
+
+  @Field({ nullable: true })
+  @IsOptional()
+  @IsIn(EQUIPMENT)
+  equipment?: string
 }

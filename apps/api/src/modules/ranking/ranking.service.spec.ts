@@ -20,6 +20,7 @@ describe('RankingService', () => {
     wgerEquipment: null,
     wgerInstructions: null,
     categoryId: null,
+    equipment: null,
     createdAt: new Date(),
     updatedAt: new Date(),
   }

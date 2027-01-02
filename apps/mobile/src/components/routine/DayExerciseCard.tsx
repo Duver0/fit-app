@@ -3,6 +3,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
 import { MarkText } from '@/components/routine/MarkText'
 import { useLadderMark } from '@/hooks/useLadderMark'
+import { EQUIPMENT_LABELS } from '@/constants/equipment'
 import { formatNumber } from '@/utils/format'
 import { useTheme } from '@/theme/ThemeProvider'
 
@@ -34,6 +35,10 @@ export function DayExerciseCard({
   const { mark } = useLadderMark(item.exercise)
   const hasMark = !!mark || !!item.myPerformance?.value
   const groupName: string | null = item.group?.name ?? item.exercise?.group?.name ?? null
+
+  const detail = [EQUIPMENT_LABELS[item.exercise.equipment], showGroup ? groupName : null]
+    .filter(Boolean)
+    .join(' · ')
 
   return (
     <View
@@ -70,9 +75,9 @@ export function DayExerciseCard({
               />
             )}
           </View>
-          {showGroup && groupName ? (
+          {detail ? (
             <Text numberOfLines={1} style={{ color: colors.textSecondary, fontSize: 12, marginTop: 4 }}>
-              {groupName}
+              {detail}
             </Text>
           ) : null}
         </View>

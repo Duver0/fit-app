@@ -65,6 +65,9 @@ export class ExerciseWithPerformance {
   @Field({ nullable: true })
   imageUrl?: string
 
+  @Field(() => String, { nullable: true })
+  equipment?: string
+
   @Field()
   groupId: string
 

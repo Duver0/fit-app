@@ -8,7 +8,9 @@ import { LadderToggle } from '@/components/exercises/LadderToggle'
 import { PlateLoader } from '@/components/exercises/PlateLoader'
 import { Ruler, type RulerScale } from '@/components/exercises/Ruler'
 import BottomSheetModal from '@/components/ui/BottomSheetModal'
+import { EQUIPMENT_LABELS } from '@/constants/equipment'
 import { UNIT_LABELS } from '@/constants/units'
+import { SET_EXERCISE_EQUIPMENT_MUTATION } from '@/graphql/exercises'
 import { LADDER_RANKING_QUERY, UPSERT_LADDER_MUTATION } from '@/graphql/ladder'
 import { useAuth } from '@/hooks/useAuth'
 import { showErrorToast, showSuccessToast } from '@/lib/toast'
@@ -35,6 +37,8 @@ type Props = {
   unit: string
   exerciseName: string
   exerciseId: string
+  /** Polea o mancuernas, si el ejercicio lo tiene puesto. */
+  equipment?: string | null
   /** Marca actual, para partir de ella */
   current?: { value?: number | null; reps?: number | null; weight?: number | null } | null
   isSaving?: boolean
@@ -57,6 +61,7 @@ export default function UpsertMarkModal({
   unit,
   exerciseName,
   exerciseId,
+  equipment = null,
   current = null,
   isSaving = false,
 }: Props) {
@@ -79,6 +84,11 @@ export default function UpsertMarkModal({
   /** Lo que se ve y se escribe, en la unidad elegida. */
   const [text, setText] = useState('')
   const [error, setError] = useState('')
+  const [pickedEquipment, setPickedEquipment] = useState<string | null>(equipment)
+  const [choosing, setChoosing] = useState(false)
+  const [setExerciseEquipment] = useMutation(SET_EXERCISE_EQUIPMENT_MUTATION, {
+    refetchQueries: ['MyExercisesForRoutine'],
+  })
 
   // La escalera se guarda aparte: su propia marca y su propio ranking.
   const canLadder = withReps || unit === 'REPS'
@@ -107,7 +117,7 @@ export default function UpsertMarkModal({
     if (!visible) return
     const startUnit = store.units[exerciseName] ?? guessUnit(currentAmount, store.unit)
     const noBar = BARS[startUnit].length - 1
-    const preferred = store.bars[exerciseName] ?? (usuallyUsesBar(exerciseName) ? 0 : noBar)
+    const preferred = equipment ? noBar : store.bars[exerciseName] ?? (usuallyUsesBar(exerciseName) ? 0 : noBar)
     const start = currentAmount ?? 0
     // Una marca menor que la barra vacía no pudo hacerse con ella.
     const tooLight = start > 0 && fromKg(start, startUnit) < BARS[startUnit][preferred]
@@ -122,6 +132,8 @@ export default function UpsertMarkModal({
     setAmount(amountAtStart)
     setText(show(amountAtStart, startUnit))
     setError('')
+    setPickedEquipment(equipment)
+    setChoosing(false)
   }, [visible, currentReps, currentAmount])
 
   // La escalera tiene su propio peso: se parte de él, y al volver a normales, del otro.
@@ -161,6 +173,21 @@ export default function UpsertMarkModal({
     setBarIndex(index)
     store.setBar(exerciseName, index)
     if (shownValue < bar) update(bar, formatNumber(bar))
+  }
+  /** Polea y mancuernas van sin barra y no suman nada al peso. */
+  const handleGear = async (index: number, next: string | null) => {
+    setChoosing(false)
+    handleBar(index)
+    if (next === pickedEquipment) return
+    const previous = pickedEquipment
+    setPickedEquipment(next)
+    try {
+      const result = await setExerciseEquipment({ variables: { id: exerciseId, equipment: next } })
+      if (!result.data?.setExerciseEquipment) throw new Error('No se pudo guardar el equipo')
+    } catch (e: any) {
+      setPickedEquipment(previous)
+      showErrorToast(e?.graphQLErrors?.[0]?.message || e.message)
+    }
   }
 
   // Con reps + peso se compite por puntos, igual que en el ranking.
@@ -227,6 +254,13 @@ export default function UpsertMarkModal({
   const unitLabel = UNIT_LABELS[unit] || unit
   const otherUnit: WeightUnit = weightUnit === 'kg' ? 'lb' : 'kg'
   const bar = BARS[weightUnit][barIndex]
+  const barName = (value: number) => (value ? `Barra ${value}` : 'Sin barra')
+  const gearName = (pickedEquipment && EQUIPMENT_LABELS[pickedEquipment]) || barName(bar)
+  const noBar = BARS[weightUnit].length - 1
+  const gearOptions = [
+    ...BARS[weightUnit].map((value, index) => ({ label: barName(value), index, equipment: null as string | null })),
+    ...Object.entries(EQUIPMENT_LABELS).map(([key, label]) => ({ label, index: noBar, equipment: key as string | null })),
+  ]
 
   return (
     <BottomSheetModal visible={visible} onClose={onClose}>
@@ -283,12 +317,13 @@ export default function UpsertMarkModal({
                 />
                 <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 24, marginTop: 8 }}>
                   <TouchableOpacity
-                    onPress={() => handleBar((barIndex + 1) % BARS[weightUnit].length)}
+                    onPress={() => setChoosing((open) => !open)}
                     accessibilityRole="button"
-                    accessibilityLabel={`${bar ? `Barra de ${bar} ${weightUnit}` : 'Sin barra'}. Tocar para cambiar`}
+                    accessibilityLabel={`${gearName}. Tocar para cambiar`}
+                    accessibilityState={{ expanded: choosing }}
                     style={{ minHeight: 48, paddingHorizontal: 10, flexDirection: 'row', alignItems: 'center', gap: 4 }}
                   >
-                    <Text style={{ color: colors.textSecondary, fontSize: 16 }}>{bar ? `Barra ${bar}` : 'Sin barra'}</Text>
+                    <Text style={{ color: colors.textSecondary, fontSize: 16 }}>{gearName}</Text>
                     <Ionicons name="chevron-expand" size={16} color={colors.textSecondary} />
                   </TouchableOpacity>
                   <TouchableOpacity
@@ -303,6 +338,32 @@ export default function UpsertMarkModal({
                     </Text>
                   </TouchableOpacity>
                 </View>
+                {choosing && (
+                  <View style={{ flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'center', gap: 8, marginTop: 8 }}>
+                    {gearOptions.map((option) => {
+                      const selected = option.label === gearName
+                      return (
+                        <TouchableOpacity
+                          key={option.label}
+                          onPress={() => handleGear(option.index, option.equipment)}
+                          accessibilityRole="button"
+                          accessibilityState={{ selected }}
+                          style={{
+                            minHeight: 44,
+                            paddingHorizontal: 14,
+                            borderRadius: 22,
+                            justifyContent: 'center',
+                            backgroundColor: selected ? colors.primary : colors.background,
+                          }}
+                        >
+                          <Text style={{ color: selected ? colors.onColor : colors.text, fontSize: 14, fontWeight: '600' }}>
+                            {option.label}
+                          </Text>
+                        </TouchableOpacity>
+                      )
+                    })}
+                  </View>
+                )}
               </>
             ) : (
               <Ruler value={text} onChange={handleType} scale={SCALES[unit] ?? SCALES.REPS} best={currentAmount} />

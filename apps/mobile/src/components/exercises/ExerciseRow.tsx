@@ -1,6 +1,7 @@
 import { View, Text, TouchableOpacity } from 'react-native'
 import { router } from 'expo-router'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { EQUIPMENT_LABELS } from '@/constants/equipment'
 import { UNIT_LABELS } from '@/constants/units'
 import { useMarkInputStore } from '@/stores/markInputStore'
 import { useTheme } from '@/theme/ThemeProvider'
@@ -35,6 +36,7 @@ export function ExerciseRow({ groupId, exercise }: { groupId: string; exercise: 
         </Text>
         <Text style={{ color: showLadder ? colors.primaryText : colors.textSecondary, fontSize: 12, fontWeight: showLadder ? '800' : '400', marginTop: 2 }}>
           {showLadder ? `↗ escalera${withWeight ? ' + peso' : ''}` : UNIT_LABELS[exercise.unit] || exercise.unit}
+          {EQUIPMENT_LABELS[exercise.equipment] ? ` · ${EQUIPMENT_LABELS[exercise.equipment]}` : ''}
         </Text>
       </View>
       <Text style={{ color: colors.textSecondary, fontSize: 18 }}>›</Text>

@@ -125,4 +125,13 @@ export class ExercisesResolver {
       throw error
     }
   }
+
+  @Mutation(() => Exercise)
+  async setExerciseEquipment(
+    @CurrentUser() user: User,
+    @Args('id') id: string,
+    @Args('equipment', { type: () => String, nullable: true }) equipment?: string,
+  ) {
+    return this.exercisesService.setEquipment(id, user.id, equipment || null)
+  }
 }

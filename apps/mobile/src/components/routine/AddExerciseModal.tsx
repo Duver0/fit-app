@@ -5,6 +5,7 @@ import { useMutation, useQuery } from '@apollo/client'
 import ConfirmModal from '@/components/ui/ConfirmModal'
 import { exerciseKey, mergeSameExercises } from '@/utils/sameExercise'
 import { ExerciseThumb } from '@/components/exercises/ExerciseThumb'
+import { EQUIPMENT_LABELS } from '@/constants/equipment'
 import { UNITS, UNIT_LABELS } from '@/constants/units'
 import {
   ADD_EXERCISE_TO_DAY_MUTATION,
@@ -289,6 +290,11 @@ export function AddExerciseModal({ visible, onClose, dayOfWeek, dayExercises, on
                         <Text style={{ color: colors.text, fontWeight: '500', fontSize: 15 }}>
                           {item.name}
                         </Text>
+                        {EQUIPMENT_LABELS[item.equipment] && (
+                          <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
+                            {EQUIPMENT_LABELS[item.equipment]}
+                          </Text>
+                        )}
                         {item.groupNames.length > 0 && (
                           <Text style={{ color: colors.textSecondary, fontSize: 12, marginTop: 2 }}>
                             {item.groupNames.join(' · ')}
